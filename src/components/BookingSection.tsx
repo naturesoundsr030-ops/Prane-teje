@@ -40,6 +40,10 @@ import {
 } from '../data/content';
 import {useOnlineStatus} from '../hooks/useOnlineStatus';
 import {db, handleFirestoreError, OperationType} from '../lib/firebase';
+import {
+  normalizeWhatsappDigits,
+  sendBookingNotificationToClinicEmail,
+} from '../lib/notifications';
 
 export interface FirestoreBooking {
   id: string;
@@ -99,12 +103,17 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTime, setSelectedTime] = useState('');
   const [clientName, setClientName] = useState('');
-  const [contact, setContact] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
   const [note, setNote] = useState(prefilledNote);
+  const [wantsBankDetails, setWantsBankDetails] = useState(
+    Boolean(prefilledFormat && prefilledFormat !== 'Në zyrë'),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedBooking, setSubmittedBooking] =
     useState<FirestoreBooking | null>(null);
+  const [clinicEmailSent, setClinicEmailSent] = useState(false);
 
   const [cloudBookings, setCloudBookings] = useState<FirestoreBooking[]>([]);
   const [localGuestBookings, setLocalGuestBookings] = useState<
@@ -123,7 +132,10 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
   }, [prefilledNote]);
 
   useEffect(() => {
-    if (prefilledFormat) setFormat(prefilledFormat);
+    if (prefilledFormat) {
+      setFormat(prefilledFormat);
+      setWantsBankDetails(prefilledFormat !== 'Në zyrë');
+    }
   }, [prefilledFormat]);
 
   useEffect(() => {
@@ -142,10 +154,10 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
     if (user?.displayName && !clientName) {
       setClientName(user.displayName);
     }
-    if (user?.email && !contact) {
-      setContact(user.email);
+    if (user?.email && !clientEmail) {
+      setClientEmail(user.email);
     }
-  }, [user, clientName, contact]);
+  }, [user, clientName, clientEmail]);
 
   useEffect(() => {
     try {
@@ -215,31 +227,53 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
   const priceLek = FORMAT_PRICES[format];
 
-  const canSubmit =
-    Boolean(selectedDate) &&
-    selectedTime.trim().length >= 2 &&
-    clientName.trim().length >= 2 &&
-    contact.trim().length >= 5;
-
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedTime = selectedTime.trim().slice(0, 60);
-    if (!selectedDate || trimmedTime.length < 2) {
+    const trimmedName = clientName.trim().slice(0, 120);
+    const trimmedPhone = clientPhone.trim().slice(0, 40);
+    const trimmedEmail = clientEmail.trim().slice(0, 110);
+    const hasPhone =
+      Boolean(normalizeWhatsappDigits(trimmedPhone)) ||
+      trimmedPhone.length >= 6;
+    const hasEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail);
+
+    if (!selectedDate) {
+      setErrorMsg('Ju lutem zgjidhni një datë në kalendar.');
+      return;
+    }
+    if (trimmedTime.length < 2) {
       setErrorMsg(
-        'Ju lutem zgjidhni datën dhe shkruani ose zgjidhni orarin e preferuar.',
+        'Ju lutem shkruani ose zgjidhni orën e preferuar (p.sh. 15:30 ose Pasdite).',
       );
       return;
     }
-    if (clientName.trim().length < 2 || contact.trim().length < 5) {
+    if (trimmedName.length < 2) {
+      setErrorMsg('Ju lutem shkruani emrin dhe mbiemrin tuaj.');
+      return;
+    }
+    if (!hasPhone && !hasEmail) {
       setErrorMsg(
-        'Shkruani emrin dhe një numër telefoni ose email të saktë.',
+        'Shkruani numrin e telefonit (WhatsApp) ose adresën tuaj të email-it.',
       );
+      return;
+    }
+    if (trimmedEmail && !hasEmail) {
+      setErrorMsg('Adresa e email-it nuk duket e saktë. Kontrollojeni edhe një herë.');
       return;
     }
 
-    const trimmedName = clientName.trim().slice(0, 120);
-    const trimmedContact = contact.trim().slice(0, 160);
-    const trimmedNote = note.trim().slice(0, 1000);
+    const combinedContact = [trimmedPhone, trimmedEmail]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, 160);
+    const bankTag = wantsBankDetails
+      ? '[Kërkon numrin e llogarisë bankare (IBAN) për pagesën]'
+      : '';
+    const trimmedNote = [bankTag, note.trim()]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 1000);
     const uid =
       user && user.emailVerified ? user.uid : 'guest';
 
@@ -248,7 +282,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         id: `local-${Date.now()}`,
         clientUid: 'guest',
         clientName: trimmedName,
-        contact: trimmedContact,
+        contact: combinedContact,
         serviceType,
         format,
         priceLek,
@@ -259,6 +293,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
       };
       setLocalGuestBookings((prev) => [offlineBooking, ...prev]);
       setSubmittedBooking(offlineBooking);
+      setClinicEmailSent(false);
       setErrorMsg(
         'Jeni offline — kërkesa u ruajt në pajisje. Dërgojeni në WhatsApp ose email kur të keni lidhje.',
       );
@@ -267,11 +302,12 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
     setSubmitting(true);
     setErrorMsg(null);
+    setClinicEmailSent(false);
     try {
       const docRef = await addDoc(collection(db, 'bookings'), {
         clientUid: uid,
         clientName: trimmedName,
-        contact: trimmedContact,
+        contact: combinedContact,
         serviceType,
         format,
         priceLek,
@@ -287,7 +323,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         id: docRef.id,
         clientUid: uid,
         clientName: trimmedName,
-        contact: trimmedContact,
+        contact: combinedContact,
         serviceType,
         format,
         priceLek,
@@ -301,6 +337,13 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         setLocalGuestBookings((prev) => [created, ...prev]);
       }
       setSubmittedBooking(created);
+
+      const sent = await sendBookingNotificationToClinicEmail({
+        ...created,
+        wantsBankDetails,
+        note: note.trim(),
+      });
+      setClinicEmailSent(sent);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'bookings');
     } finally {
@@ -321,6 +364,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
   const resetForm = () => {
     setSubmittedBooking(null);
+    setClinicEmailSent(false);
     setSelectedDate(null);
     setSelectedTime('');
     setNote('');
@@ -350,6 +394,25 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
     return `mailto:${CLINIC_INFO.email}?subject=${subject}&body=${body}`;
   };
 
+  const directWhatsappHref = useMemo(() => {
+    const parts = [
+      `Përshëndetje Dr. Ermira, dëshiroj të caktoj një takim (${serviceType} · ${format}, ${priceLek.toLocaleString('sq-AL')} Lekë).`,
+    ];
+    if (selectedDate) {
+      parts.push(`• Data e preferuar: ${formatAlbanianDate(selectedDate)}`);
+    }
+    if (selectedTime.trim()) {
+      parts.push(`• Orari i preferuar: ${selectedTime.trim()}`);
+    }
+    if (clientName.trim()) {
+      parts.push(`• Emri: ${clientName.trim()}`);
+    }
+    if (!selectedDate || !selectedTime.trim()) {
+      parts.push('Cilat ditë dhe orare keni të lira?');
+    }
+    return `${CLINIC_INFO.whatsappBase}?text=${encodeURIComponent(parts.join('\n'))}`;
+  }, [serviceType, format, priceLek, selectedDate, selectedTime, clientName]);
+
   return (
     <section id="rezervo" className="scroll-mt-24 py-12 sm:py-16">
       <div className="rounded-3xl bg-sagedeep p-6 sm:p-10 text-canvas">
@@ -377,21 +440,22 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                 Gati të fillojmë bisedën?
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-canvas/80">
-                Zgjidhni llojin e takimit, formatin dhe orarin. Nuk kërkohet
-                regjistrim dhe nuk bëhet asnjë pagesë paraprake online.
+                Zgjidhni llojin e takimit, formatin, datën dhe orën e preferuar
+                djathtas. Nuk kërkohet regjistrim dhe nuk bëhet asnjë pagesë
+                paraprake online.
               </p>
             </div>
 
             {/* Direct Contact Links */}
             <div className="space-y-2.5 border-t border-canvas/15 pt-5 text-sm">
               <a
-                href={CLINIC_INFO.whatsappUrl}
+                href={directWhatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex min-h-[44px] items-center justify-center gap-2.5 rounded-xl bg-canvas px-4 py-2.5 font-semibold text-sagedeep hover:bg-canvas/90 transition-colors"
               >
                 <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-                <span>Kontakto direkt në WhatsApp</span>
+                <span>Pyetje e shpejtë në WhatsApp</span>
               </a>
 
               <div className="pt-2 space-y-1.5 text-xs">
@@ -529,6 +593,11 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   saktë e konfirmojmë bashkë në WhatsApp ose në{' '}
                   <strong>{submittedBooking.contact}</strong>.
                 </p>
+                {clinicEmailSent && (
+                  <p className="mt-2 text-xs font-medium text-sage">
+                    Kërkesa u dërgua automatikisht edhe në email-in e Dr. Ermirës.
+                  </p>
+                )}
 
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a
@@ -627,7 +696,10 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         <button
                           key={item}
                           type="button"
-                          onClick={() => setFormat(item)}
+                          onClick={() => {
+                            setFormat(item);
+                            setWantsBankDetails(item !== 'Në zyrë');
+                          }}
                           className={`min-h-[48px] rounded-xl px-4 py-2.5 text-left transition-colors cursor-pointer flex items-center justify-between ${
                             active
                               ? 'bg-canvas text-sagedeep'
@@ -777,9 +849,12 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                 </div>
 
                 {/* Client Details */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-3">
                   <div>
-                    <label htmlFor="booking-name" className="sr-only">
+                    <label
+                      htmlFor="booking-name"
+                      className="text-xs font-medium text-canvas/75"
+                    >
                       Emri dhe mbiemri
                     </label>
                     <input
@@ -789,22 +864,44 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                       onChange={(e) => setClientName(e.target.value)}
                       placeholder="Emri dhe mbiemri"
                       maxLength={120}
-                      className="w-full min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
+                      className="mt-1.5 w-full min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
                     />
                   </div>
-                  <div>
-                    <label htmlFor="booking-contact" className="sr-only">
-                      Telefoni ose email-i
-                    </label>
-                    <input
-                      id="booking-contact"
-                      type="text"
-                      value={contact}
-                      onChange={(e) => setContact(e.target.value)}
-                      placeholder="Telefoni ose email-i"
-                      maxLength={160}
-                      className="w-full min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        htmlFor="booking-phone"
+                        className="text-xs font-medium text-canvas/75"
+                      >
+                        Telefoni / WhatsApp
+                      </label>
+                      <input
+                        id="booking-phone"
+                        type="tel"
+                        value={clientPhone}
+                        onChange={(e) => setClientPhone(e.target.value)}
+                        placeholder="P.sh. 069 12 34 567"
+                        maxLength={40}
+                        className="mt-1.5 w-full min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="booking-email"
+                        className="text-xs font-medium text-canvas/75"
+                      >
+                        Email-i (për konfirmim automatik)
+                      </label>
+                      <input
+                        id="booking-email"
+                        type="email"
+                        value={clientEmail}
+                        onChange={(e) => setClientEmail(e.target.value)}
+                        placeholder="emri@gmail.com"
+                        maxLength={110}
+                        className="mt-1.5 w-full min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -823,6 +920,19 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   />
                 </div>
 
+                <label className="flex items-start gap-2.5 rounded-xl border border-canvas/20 bg-canvas/5 px-3.5 py-2.5 text-xs text-canvas/90 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={wantsBankDetails}
+                    onChange={(e) => setWantsBankDetails(e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 accent-canvas cursor-pointer"
+                  />
+                  <span>
+                    Dëshiroj të më dërgoni numrin e llogarisë bankare (IBAN) për
+                    kryerjen e pagesës
+                  </span>
+                </label>
+
                 {errorMsg && (
                   <p className="text-xs font-medium text-blush" role="alert">
                     {errorMsg}
@@ -832,7 +942,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                 <div className="space-y-2">
                   <button
                     type="submit"
-                    disabled={!canSubmit || submitting}
+                    disabled={submitting}
                     className="inline-flex w-full min-h-[48px] items-center justify-center rounded-2xl bg-canvas px-5 py-3 text-sm font-semibold text-sagedeep transition-colors hover:bg-canvas/90 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                   >
                     {submitting

@@ -1,4 +1,5 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
+import {doc, onSnapshot} from 'firebase/firestore';
 import {
   CalendarCheck,
   Check,
@@ -28,6 +29,7 @@ import {
   ServiceType,
 } from './data/content';
 import {usePWAInstall} from './hooks/usePWAInstall';
+import {db} from './lib/firebase';
 
 type AppView = 'home' | 'messages' | 'admin';
 
@@ -47,7 +49,26 @@ export default function App() {
   const [stillnessImgFailed, setStillnessImgFailed] = useState(false);
 
   const {isInstalled} = usePWAInstall();
-  const {isAdmin} = useAuth();
+  const {user, authReady, isAdmin} = useAuth();
+  const [hasUnreadReply, setHasUnreadReply] = useState(false);
+
+  useEffect(() => {
+    if (!authReady || !user?.uid || !user.emailVerified || isAdmin) {
+      setHasUnreadReply(false);
+      return;
+    }
+
+    const unsub = onSnapshot(
+      doc(db, 'conversations', user.uid),
+      (snap) => {
+        setHasUnreadReply(snap.exists() && snap.data().unreadForClient === true);
+      },
+      () => {
+        setHasUnreadReply(false);
+      },
+    );
+    return unsub;
+  }, [authReady, user?.uid, user?.emailVerified, isAdmin]);
 
   const scrollToSection = (id: string) => {
     if (view !== 'home') {
@@ -127,11 +148,17 @@ export default function App() {
             <button
               type="button"
               onClick={() => setView('messages')}
-              className={`hover:text-ink hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 hover:text-ink hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'messages' ? 'text-sagedeep underline' : ''
               }`}
             >
-              Mesazhet
+              <span>Mesazhet</span>
+              {hasUnreadReply && (
+                <span
+                  aria-label="Mesazh i ri"
+                  className="size-2 rounded-full bg-sagedeep"
+                />
+              )}
             </button>
           </nav>
 
@@ -675,13 +702,21 @@ export default function App() {
           <button
             type="button"
             onClick={() => setView('messages')}
-            className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium cursor-pointer ${
+            className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[11px] font-medium cursor-pointer ${
               view === 'messages' || view === 'admin'
                 ? 'text-sagedeep'
                 : 'text-inksoft'
             }`}
           >
-            <MessageSquareHeart className="size-5" aria-hidden="true" />
+            <span className="relative">
+              <MessageSquareHeart className="size-5" aria-hidden="true" />
+              {hasUnreadReply && (
+                <span
+                  aria-label="Mesazh i ri"
+                  className="absolute -right-1 -top-0.5 size-2 rounded-full bg-sagedeep"
+                />
+              )}
+            </span>
             <span>Mesazhet</span>
           </button>
         </div>

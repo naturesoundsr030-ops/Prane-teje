@@ -26,6 +26,7 @@ import {useAuth} from '../context/AuthContext';
 import {CLINIC_INFO} from '../data/content';
 import {useOnlineStatus} from '../hooks/useOnlineStatus';
 import {db, handleFirestoreError, OperationType} from '../lib/firebase';
+import {sendNewChatMessageEmailToAdmin} from '../lib/notifications';
 
 interface JournalEntry {
   id: string;
@@ -128,6 +129,32 @@ export const PrivateMessagesView: React.FC<PrivateMessagesViewProps> = ({
     return unsub;
   }, [authReady, user?.uid, user?.emailVerified]);
 
+  // Mark client unread indicator cleared when opening Messages tab
+  useEffect(() => {
+    if (
+      activeTab !== 'messages' ||
+      !authReady ||
+      !user?.uid ||
+      !user.emailVerified
+    ) {
+      return;
+    }
+    const convRef = doc(db, 'conversations', user.uid);
+    void getDoc(convRef)
+      .then((snap) => {
+        if (snap.exists() && snap.data().unreadForClient === true) {
+          return updateDoc(convRef, {
+            unreadForClient: false,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        return undefined;
+      })
+      .catch(() => {
+        // Ignore non-critical read marker update
+      });
+  }, [activeTab, authReady, user?.uid, user?.emailVerified, messages.length]);
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = messageText.trim().slice(0, 2000);
@@ -175,6 +202,12 @@ export const PrivateMessagesView: React.FC<PrivateMessagesViewProps> = ({
       });
 
       setMessageText('');
+
+      void sendNewChatMessageEmailToAdmin({
+        clientName: (user.displayName || user.email || 'Klient').slice(0, 120),
+        clientEmail: (user.email || 'unknown@client.local').slice(0, 160),
+        body: clean,
+      });
     } catch (err) {
       handleFirestoreError(
         err,

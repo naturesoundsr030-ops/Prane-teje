@@ -1,0 +1,209 @@
+import {
+  BookingFormat,
+  CLINIC_INFO,
+  formatAlbanianDate,
+  ServiceType,
+} from '../data/content';
+
+export interface ParsedContact {
+  phone: string | null;
+  whatsappDigits: string | null;
+  email: string | null;
+}
+
+const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CLINIC_INFO.email}`;
+
+export function normalizeWhatsappDigits(rawPhone: string): string | null {
+  const cleaned = rawPhone.replace(/[^\d+]/g, '');
+  if (!cleaned) return null;
+
+  let digits = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned;
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+  // Convert Albanian local 06x / 04x numbers to international 355...
+  if (digits.startsWith('0') && digits.length >= 9 && digits.length <= 10) {
+    digits = `355${digits.slice(1)}`;
+  }
+
+  if (digits.length < 8 || digits.length > 15) return null;
+  return digits;
+}
+
+export function parseContactInfo(contact: string): ParsedContact {
+  const emailMatch = contact.match(EMAIL_REGEX);
+  const email = emailMatch ? emailMatch[0].trim() : null;
+
+  const withoutEmail = email
+    ? contact.replace(email, ' ').replace(/[|·,;]+/g, ' ').trim()
+    : contact.trim();
+
+  const phoneMatches = withoutEmail.match(/[\d+][\d\s().-]{6,}/);
+  const phone = phoneMatches ? phoneMatches[0].trim() : null;
+  const whatsappDigits = phone ? normalizeWhatsappDigits(phone) : null;
+
+  return {
+    phone,
+    whatsappDigits,
+    email,
+  };
+}
+
+export async function sendBookingNotificationToClinicEmail(booking: {
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+  wantsBankDetails: boolean;
+  note: string;
+}): Promise<boolean> {
+  const dateLabel = formatAlbanianDate(booking.bookingDate);
+  const {phone, email} = parseContactInfo(booking.contact);
+
+  const payload: Record<string, string> = {
+    _subject: `Kërkesë e re takimi: ${booking.clientName} · ${dateLabel} (${booking.bookingTime})`,
+    _template: 'table',
+    _captcha: 'false',
+    Klienti: booking.clientName,
+    Telefoni_WhatsApp: phone ?? 'Nuk u vendos',
+    Email_Klienti: email ?? 'Nuk u vendos',
+    Sherbimi: booking.serviceType,
+    Formati_Tarifa: `${booking.format} (${booking.priceLek.toLocaleString('sq-AL')} Lekë)`,
+    Data: dateLabel,
+    Orari_Preferuar: booking.bookingTime,
+    Llogaria_Bankare: booking.wantsBankDetails
+      ? 'Po — klienti kërkon numrin e llogarisë bankare (IBAN) për pagesën'
+      : 'Jo / Pagesë në zyrë',
+    Shenim: booking.note || 'Pa shënim shtesë',
+    Paneli_Admin: 'https://praneteje.pages.dev',
+  };
+
+  if (email && EMAIL_REGEX.test(email)) {
+    payload._replyto = email;
+  }
+
+  try {
+    const res = await fetch(FORMSUBMIT_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function sendNewChatMessageEmailToAdmin(params: {
+  clientName: string;
+  clientEmail: string;
+  body: string;
+}): Promise<boolean> {
+  const payload: Record<string, string> = {
+    _subject: `Mesazh i ri privat nga ${params.clientName} · Pranë Teje`,
+    _template: 'table',
+    _captcha: 'false',
+    Klienti: params.clientName,
+    Email_Klienti: params.clientEmail,
+    Mesazhi: params.body,
+    Pergjigjuni_ne: 'https://praneteje.pages.dev',
+  };
+
+  if (EMAIL_REGEX.test(params.clientEmail)) {
+    payload._replyto = params.clientEmail;
+  }
+
+  try {
+    const res = await fetch(FORMSUBMIT_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function buildClientConfirmationWhatsappHref(booking: {
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
+}): string | null {
+  const {whatsappDigits} = parseContactInfo(booking.contact);
+  if (!whatsappDigits) return null;
+
+  const dateLabel = formatAlbanianDate(booking.bookingDate);
+  const text =
+    booking.status === 'cancelled'
+      ? `Përshëndetje ${booking.clientName}, jam Dr. Ermira Hoxha (Pranë Teje). Për takimin e kërkuar më ${dateLabel} (${booking.bookingTime}), duhet ta riorganizojmë në një orar tjetër. Cila orë ju përshtatet?`
+      : `Përshëndetje ${booking.clientName}, jam Dr. Ermira Hoxha (Pranë Teje). Konfirmoj takimin tuaj:\n• Shërbimi: ${booking.serviceType}\n• Formati: ${booking.format} (${booking.priceLek.toLocaleString('sq-AL')} Lekë)\n• Data: ${dateLabel}\n• Orari: ${booking.bookingTime}${
+          booking.format === 'Në zyrë'
+            ? '\n• Vendndodhja: Tiranë (Qendër) — ju dërgoj adresën e saktë këtu.'
+            : '\n• Pagesa: Po ju dërgoj këtu të dhënat e llogarisë bankare për kryerjen e pagesës.'
+        }`;
+
+  return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(text)}`;
+}
+
+export function buildClientConfirmationMailtoHref(booking: {
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
+}): string | null {
+  const {email} = parseContactInfo(booking.contact);
+  if (!email) return null;
+
+  const dateLabel = formatAlbanianDate(booking.bookingDate);
+  const isCancelled = booking.status === 'cancelled';
+
+  const subject = encodeURIComponent(
+    isCancelled
+      ? `Njoftim për takimin (${dateLabel}) · Pranë Teje`
+      : `Konfirmim takimi · ${dateLabel} (${booking.bookingTime}) · Pranë Teje`,
+  );
+  const body = encodeURIComponent(
+    isCancelled
+      ? `Përshëndetje ${booking.clientName},\n\nPër takimin e kërkuar më ${dateLabel} (${booking.bookingTime}), ju lutem na shkruani për të caktuar një orar të ri.\n\nMe respekt,\nDr. Ermira Hoxha · Pranë Teje`
+      : `Përshëndetje ${booking.clientName},\n\nJu konfirmoj takimin tuaj te Pranë Teje:\n• Shërbimi: ${booking.serviceType}\n• Formati: ${booking.format} (${booking.priceLek.toLocaleString('sq-AL')} Lekë)\n• Data: ${dateLabel}\n• Orari: ${booking.bookingTime}\n\nMe respekt,\nDr. Ermira Hoxha · ${CLINIC_INFO.phoneDisplay}`,
+  );
+
+  return `mailto:${email}?subject=${subject}&body=${body}`;
+}
+
+export function buildClientReplyMailtoHref(params: {
+  clientName: string;
+  clientEmail: string;
+  replyPreview?: string;
+}): string | null {
+  if (!EMAIL_REGEX.test(params.clientEmail)) return null;
+  const subject = encodeURIComponent(
+    'Përgjigje e re nga Dr. Ermira Hoxha · Pranë Teje',
+  );
+  const body = encodeURIComponent(
+    `Përshëndetje ${params.clientName},\n\nJu kam kthyer një përgjigje në bisedën tuaj private te https://praneteje.pages.dev.${
+      params.replyPreview ? `\n\n"${params.replyPreview}"` : ''
+    }\n\nMe respekt,\nDr. Ermira Hoxha`,
+  );
+  return `mailto:${params.clientEmail}?subject=${subject}&body=${body}`;
+}
