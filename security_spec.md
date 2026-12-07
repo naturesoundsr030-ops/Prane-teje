@@ -14,7 +14,7 @@
 4. **Ghost Field Injection**: Creating `/bookings/b3` with extra field `isApproved: true`.
 5. **Price Tampering**: Creating `/bookings/b4` with `format: "Në zyrë"` and `priceLek: 1000`.
 6. **Admin Impersonation in Chat**: Non-admin creating `/conversations/{uid}/messages/m1` with `fromAdmin: true`.
-7. **Email Spoofing Admin**: Calling `isAdmin()` with `email: "naturesoundsr030@gmail.com"` and `email_verified: false`.
+7. **Email Spoofing Admin**: Calling `isAdmin()` with `email: "hoxhaermira@gmail.com"` and `email_verified: false`.
 8. **Blanket List Scraping**: Client calling `list` on `/bookings` without filtering `clientUid == request.auth.uid`.
 9. **Cross-Tenant Thread Access**: User A reading or writing `/conversations/{userB}/messages/m1`.
 10. **Terminal State Bypass**: Non-admin updating a `confirmed` booking back to `pending` or modifying `priceLek`.

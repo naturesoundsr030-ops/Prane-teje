@@ -14,7 +14,7 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt: 'select_account'});
 
-export const ADMIN_EMAIL = 'naturesoundsr030@gmail.com';
+export const ADMIN_EMAIL = 'hoxhaermira@gmail.com';
 
 export function isClinicianAdmin(
   email: string | null | undefined,
