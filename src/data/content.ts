@@ -154,6 +154,12 @@ export const FAQ_ITEMS: FAQItem[] = [
       'Seanca në zyrë (50 min) kushton 3 000 Lekë, seanca online me video (50 min) kushton 2 000 Lekë, terapia e plotë me chat (50 min) kushton 1 000 Lekë dhe konsulenca chat i shkurtër (30 min) kushton 500 Lekë.',
   },
   {
+    id: 'seanca-e-pare',
+    question: 'Çfarë ndodh në seancën e parë dhe si të përgatitem?',
+    answer:
+      'Seanca e parë zgjat 50 minuta dhe shërben për t’u njohur në një atmosferë të qetë e pa gjykim. Nuk ka pyetje "të gabuara" dhe nuk jeni të detyruar të tregoni gjithçka që në fillim. Fillojmë me arsyen që ju solli, historinë e shkurtër të jetës dhe në fund përcaktojmë bashkë 1–2 qëllime konkrete. Mund të sillni me vete një shënim të shkurtër me pyetjet ose gjërat që ju shqetësojnë më shumë.',
+  },
+  {
     id: 'vleresimi',
     question: 'Ku konsiston vlerësimi psikologjik?',
     answer:
@@ -169,7 +175,7 @@ export const FAQ_ITEMS: FAQItem[] = [
     id: 'anulimi',
     question: 'Çfarë ndodh nëse më duhet të shtyj ose anuloj takimin?',
     answer:
-      'Mund ta ndryshoni ose anuloni takimin pa asnjë kosto të paktën 24 orë para orarit të caktuar, në WhatsApp ose me telefon.',
+      'Mund ta ndryshoni ose anuloni takimin pa asnjë kosto të paktën 24 orë para orarit të caktuar, në WhatsApp, me email (hoxhaermira@gmail.com) ose me telefon.',
   },
   {
     id: 'zyra',
@@ -180,107 +186,107 @@ export const FAQ_ITEMS: FAQItem[] = [
 ];
 
 export const ANSWER_OPTIONS = [
-  {label: 'Aspak', value: 0},
-  {label: 'Rrallë', value: 1},
-  {label: 'Shpesh', value: 2},
-  {label: 'Pothuajse çdo ditë', value: 3},
+  {label: 'Aspak', hint: '0 ditë', value: 0},
+  {label: 'Rrallë', hint: 'disa ditë', value: 1},
+  {label: 'Shpesh', hint: 'mbi gjysmën e ditëve', value: 2},
+  {label: 'Pothuajse çdo ditë', hint: 'gati çdo ditë', value: 3},
 ] as const;
 
 export const DOMAINS: Record<DomainKey, DomainInfo> = {
   ankthi: {
     key: 'ankthi',
     title: 'Ankthi',
-    note: 'Shqetësim i vazhdueshëm, tension, frikë pa shkak të qartë.',
+    note: 'Shqetësim i vazhdueshëm, tension i brendshëm, mendime të tepërta ose frikë pa shkak të qartë.',
     about:
-      'Ankthi është reagim natyral ndaj rrezikut, por kur zgjat dhe nuk lidhet me një shkak real, lodh trupin dhe mendjen.',
+      'Ankthi është reagim natyral mbrojtës, por kur sistemi nervor mbetet gjatë në gatishmëri, lodh trupin, mendjen dhe gjumin.',
     tips: [
-      'Provoni frymëmarrje të butë e të ngadaltë, pa e mbajtur frymën. Ndaloni nëse ju merret mendja.',
-      'Caktoni 15 minuta “kohë shqetësimi” në ditë dhe shtyjini mendimet aty.',
-      'Ulni kafeinën dhe lëvizni të paktën 20 minuta në ditë.',
+      'Praktikoni frymëmarrjen e ngadaltë (p.sh. 4-7-8 ose frymëmarrjen në kuti) duke zgjatur nxjerrjen e ajrit.',
+      'Caktoni 15 minuta “kohë shqetësimi” në ditë dhe shtyjini mendimet e tepërta për atë moment.',
+      'Ulni kafeinën dhe bëni të paktën 20 minuta ecje të qetë në ajër të pastër.',
     ],
   },
   depresioni: {
     key: 'depresioni',
     title: 'Depresioni',
-    note: 'Humor i rënë, humbje interesi, lodhje dhe vetëvlerësim i ulët.',
+    note: 'Humor i rënë, humbje interesi ose kënaqësie, lodhje e thellë dhe ndjenjë pafuqie.',
     about:
-      'Depresioni nuk është dobësi: është gjendje që ul energjinë, interesin dhe shpresën, dhe trajtohet me sukses.',
+      'Depresioni nuk është dobësi karakteri: është gjendje që ul energjinë, interesin dhe shpresën, dhe përmirësohet ndjeshëm me mbështetje profesionale.',
     tips: [
-      'Planifikoni një aktivitet të vogël të këndshëm çdo ditë, edhe pa dëshirë.',
-      'Mbani orar të rregullt gjumi dhe ushqimi.',
-      'Flisni me një person të besuar; izolimi e thellon humorin e rënë.',
+      'Zgjidhni një aktivitet të vogël e të thjeshtë çdo ditë (edhe 10 minuta), pa pritur që të vijë dëshira.',
+      'Mbani orar të qëndrueshëm zgjimi dhe ushqimi për t’i dhënë trupit ritëm.',
+      'Mos u izoloni: ndani si ndiheni me një njeri të besuar ose me psikologun.',
     ],
   },
   trauma: {
     key: 'trauma',
     title: 'Trauma',
-    note: 'Kujtime ndërhyrëse, shmangie dhe ndjesi vigjilence të shtuar.',
+    note: 'Kujtime ndërhyrëse, shmangie e situatave, gjendje alarmi ose shkëputje emocionale.',
     about:
-      'Pas një ngjarjeje të rëndë, mendja mund të mbetet “në alarm”. Këto reagime mund të zbuten me mbështetje të përshtatshme.',
+      'Pas një ngjarjeje të rëndë ose të frikshme, trupi dhe mendja mund të mbeten “në alarm”. Këto reagime janë mbrojtëse dhe zbuten me terapi të specializuar.',
     tips: [
-      'Përdorni ankorimin 5-4-3-2-1 kur kujtimet ju pushtojnë.',
-      'Krijoni rutina të parashikueshme që i japin trupit siguri.',
-      'Mos e detyroni veten të tregoni detaje para se të ndiheni gati.',
+      'Përdorni ankorimin 5-4-3-2-1 për ta kthyer vëmendjen në të tashmen kur kujtimet ju pushtojnë.',
+      'Krijoni rutina të qeta dhe të parashikueshme që i japin sistemit nervor ndjesinë e sigurisë.',
+      'Respektoni ritmin tuaj: mos e detyroni veten të tregoni detaje para se të ndiheni gati.',
     ],
   },
   stresi: {
     key: 'stresi',
     title: 'Stresi',
-    note: "Mbingarkesë, nervozizëm dhe vështirësi për t'u çlodhur.",
+    note: 'Mbingarkesë e zgjatur, nervozizëm, tensione fizike dhe vështirësi për t’u çlodhur.',
     about:
-      'Stresi i shkurtër na mobilizon; stresi i vazhdueshëm shter burimet dhe ndikon në shëndet, gjumë dhe marrëdhnie.',
+      'Stresi afatshkurtër na ndihmon të veprojmë; stresi i vazhdueshëm shter burimet fizike dhe ndikon drejtpërdrejt në gjumë, humor dhe marrëdhënie.',
     tips: [
-      'Ndani detyrat në hapa të vegjël dhe vendosni prioritete.',
-      'Bëni pushime të shkurtra çdo 90 minuta.',
-      'Mësoni të thoni “jo” ndaj kërkesave që ju mbingarkojnë.',
+      'Ndani detyrat e ditës në hapa të vegjël dhe zgjidhni vetëm 2–3 prioritete reale.',
+      'Bëni 5 minuta pushim pa ekran çdo 90 minuta punë ose angazhim.',
+      'Praktikoni të thoni “jo” ndaj kërkesave që tejkalojnë kapacitetin tuaj aktual.',
     ],
   },
   vetevleresimi: {
     key: 'vetevleresimi',
     title: 'Vetëvlerësimi',
-    note: 'Si e shihni dhe e vlerësoni veten, autokritika dhe besimi te vetja.',
+    note: 'Autokritikë e fortë, krahasim me të tjerët, dyshime te vetja dhe vështirësi me kufijtë.',
     about:
-      'Vetëvlerësimi është mënyra si e shohim veten. Kur është i ulët, kritika e brendshme bëhet zëri më i fortë.',
+      'Vetëvlerësimi pasqyron mënyrën si flasim me veten. Kur është i ulët, kritika e brendshme bëhet më e zëshme se arritjet reale.',
     tips: [
-      'Shkruani çdo mbrëmje tri gjëra që i bëtë mirë.',
-      'Kur kritikoni veten, pyesni: “A do t’ia thosha këtë një shoku?”',
-      'Praktikoni të kërkoni qartë një gjë të vogël që ju duhet.',
+      'Shkruani çdo mbrëmje tri gjëra konkrete që i bëtë mirë ose për të cilat u treguat të durueshëm.',
+      'Kur kritikoni veten, pyesni: “A do t’ia flisja kështu një miku të ngushtë?”',
+      'Ushtrohuni të shprehni me mirësi një nevojë ose kufi të vogël çdo javë.',
     ],
   },
   cifti: {
     key: 'cifti',
     title: 'Marrëdhënia në çift',
-    note: 'Komunikimi, konfliktet, besimi dhe afërsia me partnerin.',
+    note: 'Debate të përsëritura, largësi emocionale, shmangie bisedash ose pasiguri në lidhje.',
     about:
-      'Çdo çift ka konflikte. Problemi nuk është mosmarrëveshja, por kur komunikimi kthehet në akuzë, heshtje ose distancë.',
+      'Çdo çift ka mosmarrëveshje. Vështirësia fillon kur komunikimi kthehet në mbrojtje, akuzë ose heshtje që krijon distancë.',
     tips: [
       'Flisni në vetën e parë: “Unë ndihem… kur…” në vend të “Ti gjithmonë…”.',
-      'Caktoni 20 minuta në javë për bisedë pa telefon.',
-      'Nëse ka frikë, kërcënime ose dhunë, jepini përparësi sigurisë dhe kërkoni ndihmë individuale; mos e detyroni bisedën në çift.',
+      'Caktoni 20 minuta në javë për bisedë të qetë pa telefon dhe pa shpërqendrime.',
+      'Nëse ka frikë, kërcënime ose dhunë, jepini përparësi sigurisë dhe kërkoni mbështetje individuale.',
     ],
   },
   gjumi: {
     key: 'gjumi',
     title: 'Gjumi',
-    note: 'Vështirësi për të fjetur, zgjime gjatë natës dhe gjumë jo çlodhës.',
+    note: 'Vështirësi për të fjetur, zgjime gjatë natës dhe lodhje që ndikon ditën.',
     about:
-      'Gjumi i dobët ndikon humorin, përqendrimin dhe imunitetin. Shumica e vështirësive përmirësohen me zakone të qëndrueshme.',
+      'Gjumi cilësor rregullon emocionet, kujtesën dhe energjinë. Shumica e çrregullimeve të gjumit përmirësohen me ritëm të qëndrueshëm dhe qetësim mendor.',
     tips: [
-      'Zgjohuni në të njëjtën orë çdo ditë, edhe në fundjavë.',
-      'Hiqni ekranet 60 minuta para gjumit.',
-      'Nëse s’ju zë gjumi pas 20 minutash, ngrihuni dhe bëni diçka të qetë.',
+      'Zgjohuni në të njëjtën orë çdo mëngjes, edhe në fundjavë, për të stabilizuar orën biologjike.',
+      'Hiqni ekranet 60 minuta para gjumit dhe zgjidhni një ritual të qetë (lexim, frymëmarrje, çaj pa kafeinë).',
+      'Nëse nuk ju zë gjumi pas 20 minutash, ngrihuni për pak çaste në dritë të zbehtë derisa të ndieni gjumë.',
     ],
   },
   burnout: {
     key: 'burnout',
     title: 'Rraskapitja (burnout)',
-    note: 'Lodhje emocionale nga puna ose kujdesi, distancim dhe ulje e motivimit.',
+    note: 'Shterim emocional nga puna ose kujdesi, ftohje dhe ndjenjë se energjia nuk kthehet.',
     about:
-      'Rraskapitja vjen nga stresi i zgjatur në punë ose në kujdes për të tjerët: lodhje e thellë, distancim dhe ndjenjë pavlefshmërie.',
+      'Rraskapitja vjen nga dhënia e vazhdueshme pa rikuperim të mjaftueshëm: sjell lodhje të thellë, distancim dhe rënie të motivimit.',
     tips: [
-      'Vendosni një kufi të qartë mes kohës së punës dhe kohës personale.',
-      'Identifikoni një detyrë që mund ta delegoni ose ta hiqni.',
-      'Rikthejini vetes një aktivitet që ju mbush, jo vetëm që ju çlodh.',
+      'Vendosni një kufi të qartë mes orarit të punës/përgjegjësive dhe kohës suaj personale.',
+      'Identifikoni një detyrë ose barrë që mund ta delegoni, ta shtyni ose ta thjeshtoni këtë javë.',
+      'Riktheni një aktivitet të vogël që ju mbush emocionalisht, jo vetëm pushim pasiv.',
     ],
   },
 };
@@ -297,86 +303,147 @@ export const DOMAIN_ORDER: DomainKey[] = [
 ];
 
 export const QUESTIONS: AssessmentQuestion[] = [
-  {id: 'a1', domain: 'ankthi', text: 'Ndihem nervoze/i, i/e shqetësuar ose në tension.'},
-  {id: 'a2', domain: 'ankthi', text: 'Nuk arrij ta ndal ose ta kontrolloj shqetësimin.'},
-  {id: 'a3', domain: 'ankthi', text: 'Ndiej rrahje të shpejta zemre, marrje fryme ose dridhje pa arsye mjekësore.'},
-  {id: 'd1', domain: 'depresioni', text: 'Kam pak interes ose kënaqësi në gjërat që më pëlqenin.'},
-  {id: 'd2', domain: 'depresioni', text: 'Ndihem e/i dëshpëruar, bosh ose pa shpresë.'},
-  {id: 'd3', domain: 'depresioni', text: 'Ndihem e/i lodhur, me pak energji ose me gjumë të çrregullt.'},
-  {id: 't1', domain: 'trauma', text: 'Më kthehen kujtime, ëndrra ose pamje të një ngjarjeje të vështirë.'},
-  {id: 't2', domain: 'trauma', text: 'Shmang vende, njerëz ose biseda që ma kujtojnë atë ngjarje.'},
-  {id: 't3', domain: 'trauma', text: "Jam gjithnjë në gatishmëri, tremem lehtë ose s'ndihem e/i sigurt."},
-  {id: 's1', domain: 'stresi', text: 'Ndihem e/i mbingarkuar nga detyrat e përditshme.'},
-  {id: 's2', domain: 'stresi', text: 'Irritohem ose zemërohem më shpesh se zakonisht.'},
-  {id: 's3', domain: 'stresi', text: 'E kam të vështirë të çlodhem edhe kur kam kohë të lirë.'},
-  {id: 'v1', domain: 'vetevleresimi', text: 'Ndihem më pak e/i vlefshme/ëm se të tjerët.'},
-  {id: 'v2', domain: 'vetevleresimi', text: 'Jam shumë kritike/kritik me veten kur gaboj.'},
-  {id: 'v3', domain: 'vetevleresimi', text: 'E kam të vështirë të them "jo" ose të kërkoj atë që më duhet.'},
-  {id: 'c1', domain: 'cifti', text: 'Me partnerin/en grindemi për të njëjtat gjëra pa arritur zgjidhje.'},
-  {id: 'c2', domain: 'cifti', text: 'Ndihem e/i pakuptuar ose e/i vetmuar brenda marrëdhënies.'},
-  {id: 'c3', domain: 'cifti', text: 'Shmang bisedat e rëndësishme me partnerin/en nga frika e konfliktit.'},
-  {id: 'g1', domain: 'gjumi', text: 'Më duhet më shumë se 30 minuta për të më zënë gjumi.'},
-  {id: 'g2', domain: 'gjumi', text: 'Zgjohem gjatë natës dhe e kam të vështirë të fle përsëri.'},
-  {id: 'g3', domain: 'gjumi', text: 'Zgjohem e/i lodhur edhe pas një nate të plotë.'},
-  {id: 'b1', domain: 'burnout', text: 'Ndihem e/i shteruar emocionalisht nga puna ose përgjegjësitë.'},
-  {id: 'b2', domain: 'burnout', text: 'Jam bërë më cinike/cinik ose indiferent/e ndaj punës sime.'},
-  {id: 'b3', domain: 'burnout', text: 'Ndiej se përpjekjet e mia nuk vlejnë ose nuk vihen re.'},
+  {id: 'a1', domain: 'ankthi', text: 'Ndihem i/e shqetësuar, në tension të brendshëm ose sikur diçka e keqe mund të ndodhë.'},
+  {id: 'a2', domain: 'ankthi', text: 'E kam të vështirë ta ndal ose ta kontrolloj mendimin e tepërt.'},
+  {id: 'a3', domain: 'ankthi', text: 'Kam vështirësi të çlodhem fizikisht; ndihem i/e tendosur ose nuk më zë vendi.'},
+  {id: 'a4', domain: 'ankthi', text: 'Ndiej shenja trupore si rrahje të shpejta zemre, shtrëngim në gjoks ose marrje fryme pa shkak mjekësor.'},
+
+  {id: 'd1', domain: 'depresioni', text: 'Kam pak interes ose kënaqësi në aktivitetet dhe gjërat që më pëlqenin më parë.'},
+  {id: 'd2', domain: 'depresioni', text: 'Ndihem i/e rënduar shpirtërisht, bosh ose me humor të rënë gjatë pjesës më të madhe të ditës.'},
+  {id: 'd3', domain: 'depresioni', text: 'Ndihem i/e lodhur vazhdimisht, me mungesë energjie edhe për detyra të vogla.'},
+  {id: 'd4', domain: 'depresioni', text: 'Kam ndjesinë se asgjë nuk ka kuptim ose fajësoj veten pa arsye të qartë.'},
+
+  {id: 't1', domain: 'trauma', text: 'Më rikthehen kujtime, ëndrra ose pamje të papritura nga një ngjarje e vështirë e së shkuarës.'},
+  {id: 't2', domain: 'trauma', text: 'Shmang vende, njerëz, biseda ose situata që ma kujtojnë atë përvojë.'},
+  {id: 't3', domain: 'trauma', text: 'Jam vazhdimisht në alarm, tremem lehtë ose e kam të vështirë të ndihem i/e sigurt.'},
+  {id: 't4', domain: 'trauma', text: 'Ndihem i/e shkëputur emocionalisht nga të tjerët ose sikur po i shoh gjërat nga jashtë vetes.'},
+
+  {id: 's1', domain: 'stresi', text: 'Ndihem i/e mbingarkuar nga përgjegjësitë e përditshme dhe sikur nuk po ia dal dot.'},
+  {id: 's2', domain: 'stresi', text: 'Irritohem ose humbas durimin më shpesh se zakonisht edhe për gjëra të vogla.'},
+  {id: 's3', domain: 'stresi', text: 'Mendja më mbetet te detyrat dhe shqetësimet edhe kur kam kohë të lirë.'},
+  {id: 's4', domain: 'stresi', text: 'Ndiej pasoja fizike të stresit (dhimbje koke, tension në qafë/shpatulla ose shqetësime në stomak).'},
+
+  {id: 'v1', domain: 'vetevleresimi', text: 'Krahasoj shpesh veten me të tjerët dhe ndihem më pak i/e vlefshme/ëm.'},
+  {id: 'v2', domain: 'vetevleresimi', text: 'Jam shumë kritik/e dhe i/e ashpër me veten sa herë që bëj një gabim.'},
+  {id: 'v3', domain: 'vetevleresimi', text: 'E kam të vështirë të them "jo" ose të kërkoj atë që më takon nga frika e refuzimit.'},
+  {id: 'v4', domain: 'vetevleresimi', text: 'Dyshoj shpesh te aftësitë dhe vendimet e mia, edhe kur marr vlerësime pozitive.'},
+
+  {id: 'c1', domain: 'cifti', text: 'Me partnerin/en përsërisim të njëjtat debate ose keqkuptime pa gjetur zgjidhje.'},
+  {id: 'c2', domain: 'cifti', text: 'Ndihem i/e vetmuar, i/e padëgjuar ose larg emocionalisht brenda marrëdhënies.'},
+  {id: 'c3', domain: 'cifti', text: 'Shmang bisedat e rëndësishme nga frika se do të nisin tensione ose heshtje e ftohtë.'},
+  {id: 'c4', domain: 'cifti', text: 'Ndiej pasiguri, xhelozi të lodhshme ose mungesë besimi të plotë në lidhje.'},
+
+  {id: 'g1', domain: 'gjumi', text: 'Më duhet më shumë se 30 minuta për të më zënë gjumi pasi shtrihem.'},
+  {id: 'g2', domain: 'gjumi', text: 'Zgjohem disa herë gjatë natës ose zgjohem herët dhe nuk fle dot më.'},
+  {id: 'g3', domain: 'gjumi', text: 'Zgjohem i/e lodhur, i/e rënduar dhe me ndjesinë se gjumi nuk më ka çlodhur.'},
+  {id: 'g4', domain: 'gjumi', text: 'Mungesa e gjumit më ndikon qartë humorin, durimin ose përqendrimin gjatë ditës.'},
+
+  {id: 'b1', domain: 'burnout', text: 'Ndihem i/e shteruar emocionalisht dhe fizikisht nga puna ose kujdesi ndaj të tjerëve.'},
+  {id: 'b2', domain: 'burnout', text: 'Ndihem i/e ftohur, cinik/e ose i/e shkëputur nga puna që më parë më motivonte.'},
+  {id: 'b3', domain: 'burnout', text: 'Kam ndjesinë se pavarësisht sa mundohem, përpjekjet e mia nuk vlejnë ose nuk mjaftojnë.'},
+  {id: 'b4', domain: 'burnout', text: 'Edhe pas fundjavës apo pushimit, energjia ime nuk rikuperohet plotësisht.'},
 ];
 
-export function evaluateDomainScore(score: number): {
+export function evaluateDomainScore(
+  score: number,
+  maxScore = 12,
+): {
   label: string;
   tone: string;
+  recommendation: string;
   level: 'low' | 'mild' | 'moderate' | 'high';
 } {
-  if (score <= 2) {
+  const ratio = maxScore > 0 ? score / maxScore : 0;
+  if (ratio <= 0.25) {
     return {
       label: 'Minimale',
-      tone: 'Shenjat janë të lehta. Nëse këto vështirësi ju shqetësojnë, mund të kërkoni mbështetje edhe me një rezultat të ulët.',
+      tone: 'Shenjat janë të ulëta dhe nën kontroll në këtë moment.',
+      recommendation:
+        'Vazhdoni me zakonet tuaja të kujdesit për veten; nëse ndonjë situatë ju shqetëson, një bisedë orientuese është gjithmonë e hapur.',
       level: 'low',
     };
   }
-  if (score <= 4) {
+  if (ratio <= 0.5) {
     return {
       label: 'E lehtë',
-      tone: 'Ka disa shenja. Teknikat vetëndihmuese dhe bisedat orientuese mund të ndihmojnë.',
+      tone: 'Vërehen disa shenja që po konsumojnë energjinë tuaj.',
+      recommendation:
+        'Ushtrimet praktike më poshtë dhe një konsultë e shkurtër (p.sh. me chat ose Online) mund t’ju japin qartësi në kohë.',
       level: 'mild',
     };
   }
-  if (score <= 6) {
+  if (ratio <= 0.75) {
     return {
       label: 'E moderuar',
-      tone: 'Shenjat po ndikojnë në përditshmëri. Një bisedë profesionale rekomandohet.',
+      tone: 'Vështirësitë po ndikojnë dukshëm qetësinë dhe ritmin tuaj të përditshëm.',
+      recommendation:
+        'Rekomandohet një seancë e strukturuar me psikologun (Online ose Në zyrë) për të kuptuar shkaqet dhe për të ndërtuar një plan konkret.',
       level: 'moderate',
     };
   }
   return {
     label: 'E theksuar',
-    tone: 'Shenjat janë të forta. Ju inkurajoj të rezervoni një takim sa më parë.',
+    tone: 'Shenjat janë intensive dhe po ju rëndojnë ndjeshëm në përditshmëri.',
+    recommendation:
+      'Mos e mbani këtë barrë vetëm — rezervoni një takim ose vlerësim psikologjik sa më parë për mbështetje profesionale të drejtpërdrejtë.',
     level: 'high',
   };
 }
 
 export const GROWTH_GUIDES: GrowthGuide[] = [
   {
-    id: 'seanca-e-pare',
-    tag: 'Udhëzues',
-    title: 'Seanca e parë: çfarë ndodh',
-    readTime: '3 min lexim',
+    id: 'teknika-stop',
+    tag: 'Përqendrim',
+    title: 'Teknika STOP për momente mbingarkese',
+    readTime: '1 min praktikë',
     body: [
-      "Seanca e parë zgjat 50 minuta dhe shërben për të njohur njëra-tjetrën. Nuk ka pyetje 'të gabuara' dhe nuk jeni e detyruar të tregoni gjithçka që në fillim.",
-      'Fillojmë me arsyen që ju solli, historinë e shkurtër të jetës dhe atë që dëshironi të ndryshoni. Në fund përcaktojmë bashkë 1–2 qëllime konkrete dhe ritmin e takimeve.',
-      'Sillni me vete: një listë të shkurtër të gjërave që ju shqetësojnë më shumë, dhe pyetjet që keni për terapinë.',
+      'Kur ndieni se ankthi, inati ose mendimet po ju marrin para, ndaloni për 60 sekonda me katër hapa të thjeshtë:',
+      'S (Stop): Ndaloni çfarë po bëni për një çast. T (Take a breath): Merrni një frymë të ngadaltë e të thellë dhe nxirreni butësisht. O (Observe): Vëreni çfarë po mendoni, çfarë ndieni në trup dhe çfarë po ndodh realisht rreth jush. P (Proceed): Vazhdoni me hapin më të vogël e më të qetë të mundshëm.',
+      'Kjo pauzë e shkurtër e ndërpret reagimin impulsiv dhe i rikthen trurit kontrollin.',
+    ],
+  },
+  {
+    id: 'relaksimi-pmr',
+    tag: 'Ushtrim trupor',
+    title: 'Relaksimi progresiv i muskujve (PMR)',
+    readTime: '4 min praktikë',
+    body: [
+      'Kur mendja është e tensionuar, edhe muskujt shtrëngohen pa e kuptuar. Kjo teknikë çliron stresin duke nisur nga trupi.',
+      'Shtrëngoni butësisht një grup muskujsh për 5 sekonda (p.sh. grushtet, supet lart drejt veshëve, apo shputat e këmbëve) dhe pastaj lëshojini plotësisht për 10 sekonda duke ndjerë ngrohtësinë e çlirimit.',
+      'Punoni nga poshtë lart: këmbët → barku → duart → supet → fytyra. Ideale para gjumit ose pas një dite të lodhshme.',
     ],
   },
   {
     id: 'frymemarrja-478',
-    tag: 'Ushtrim',
+    tag: 'Frymëmarrje',
     title: 'Frymëmarrja 4-7-8 kundër ankthit',
     readTime: '2 min praktikë',
     body: [
       'Uluni me shpinë të drejtë dhe nxirrni plotësisht ajrin nga goja.',
       '1) Merrni frymë nga hunda duke numëruar deri në 4. 2) Mbajeni frymën duke numëruar deri në 7. 3) Nxirreni ngadalë nga goja duke numëruar deri në 8.',
-      'Përsëriteni 4 cikle, dy herë në ditë. Në momente paniku, shtoni teknikën 5-4-3-2-1: emërtoni 5 gjëra që shihni, 4 që prekni, 3 që dëgjoni, 2 që nuhasni, 1 që shijoni.',
+      'Përsëriteni 4 cikle, dy herë në ditë (ose përdorni ushtrimin interaktiv këtu në faqe).',
+    ],
+  },
+  {
+    id: 'ankorimi-grounding',
+    tag: 'Pas traumës',
+    title: 'Teknika e ankorimit 5-4-3-2-1',
+    readTime: '2 min praktikë',
+    body: [
+      'Kur kujtimi ose paniku ju tërheq larg të tashmes, qëllimi është ta kthejmë trupin dhe shqisat këtu dhe tani.',
+      'Emërtoni me mendje: 5 gjëra që shihni, 4 që prekni, 3 që dëgjoni, 2 që nuhasni dhe 1 që shijoni. Shtypni këmbët fort në dysheme dhe thoni me zë: “Jam këtu, sot është sot, jam i/e sigurt.”',
+      'Shmangni vetë-gjykimin: reagimet e trupit janë mbrojtje, jo dobësi.',
+    ],
+  },
+  {
+    id: 'ditari-tri-kolona',
+    tag: 'Ritual',
+    title: 'Ditari i tri kolonave për mendimet negative',
+    readTime: '5 min në mbrëmje',
+    body: [
+      'Çdo mbrëmje, 5 minuta në fletore ose në shënimet tuaja. Kolona 1: situata (çfarë ndodhi). Kolona 2: mendimi automatik dhe emocioni me intensitet 0–100. Kolona 3: një mendim më i balancuar, bazuar në fakte.',
+      "Shembull: 'Nuk m'u përgjigj në mesazh' → 'Nuk më vlerëson më' (ankth 80) → 'Mund të jetë i zënë; kam prova që kujdeset' (ankth 40).",
+      'Pas dy javësh do të vini re modelet që përsëriten — ato janë materiali më i vlefshëm edhe për seancat e terapisë.',
     ],
   },
   {
@@ -391,17 +458,6 @@ export const GROWTH_GUIDES: GrowthGuide[] = [
     ],
   },
   {
-    id: 'ditari-tri-kolona',
-    tag: 'Ritual',
-    title: 'Ditari i tri kolonave',
-    readTime: '5 min në mbrëmje',
-    body: [
-      'Çdo mbrëmje, 5 minuta. Kolona 1: situata (çfarë ndodhi). Kolona 2: mendimi automatik dhe emocioni me intensitet 0–100. Kolona 3: një mendim më i balancuar, bazuar në fakte.',
-      "Shembull: 'Nuk m'u përgjigj në mesazh' → 'Nuk më do më' (ankth 80) → 'Mund të jetë i zënë; kam prova që kujdeset' (ankth 40).",
-      'Pas dy javësh do të vini re modelet që përsëriten — ato janë materiali më i vlefshëm për seancat.',
-    ],
-  },
-  {
     id: 'higjiena-gjumit',
     tag: 'Gjumi',
     title: 'Higjiena e gjumit në 7 hapa',
@@ -410,17 +466,6 @@ export const GROWTH_GUIDES: GrowthGuide[] = [
       'Ora e njëjtë e zgjimit çdo ditë, edhe në fundjavë. Pa ekran 60 minuta para gjumit. Pa kafe pas orës 15:00.',
       "Shtrati përdoret vetëm për gjumë. Nëse s'ju zë gjumi brenda 20 minutash, ngrihuni, bëni diçka të qetë dhe kthehuni kur të ndieni gjumë.",
       "Dhoma e freskët dhe e errët; një 'listë shqetësimesh' e shkruar para gjumit e ndihmon trurin ta lërë mendimin për nesër.",
-    ],
-  },
-  {
-    id: 'ankorimi-grounding',
-    tag: 'Pas traumës',
-    title: 'Teknika e ankorimit (grounding)',
-    readTime: '2 min praktikë',
-    body: [
-      'Kur kujtimi ju tërheq në të shkuarën, qëllimi është ta kthejmë trupin në të tashmen.',
-      "Shtypni këmbët fort në dysheme dhe thoni me zë: 'Jam këtu, sot është sot, jam e/i sigurt'. Prekni një objekt të ftohtë ose lani duart me ujë të freskët.",
-      'Shmangni vetë-gjykimin: reagimet e trupit janë mbrojtje, jo dobësi. Nëse kujtimet përsëriten shpesh, terapia e specializuar jep lehtësim real.',
     ],
   },
 ];

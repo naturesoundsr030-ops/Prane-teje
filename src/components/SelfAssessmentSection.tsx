@@ -77,6 +77,7 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
         (sum, q) => sum + (answers[q.id] ?? 0),
         0,
       );
+      const maxScore = domainQuestions.length * 3;
       return {
         info: DOMAINS[key],
         questions: domainQuestions,
@@ -84,8 +85,8 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
         totalInDomain: domainQuestions.length,
         complete,
         score,
-        maxScore: domainQuestions.length * 3,
-        evaluation: evaluateDomainScore(score),
+        maxScore,
+        evaluation: evaluateDomainScore(score, maxScore),
       };
     });
   }, [answers]);
@@ -163,8 +164,8 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-inksoft">
             {activeSummary
-              ? 'Përgjigjuni 3 pyetjeve të shkurtra për gjendjen tuaj gjatë dy javëve të fundit. Përgjigjet mbeten plotësisht private dhe nuk dërgohen askund.'
-              : 'Klikoni mbi fushën që ju shqetëson më shumë (p.sh. Ankthi, Depresioni, Trauma ose Marrëdhënia në çift) për t’iu përgjigjur 3 pyetjeve të shkurtra dhe për të marrë një pasqyrë orientuese.'}
+              ? 'Përgjigjuni 4 pyetjeve të shkurtra për gjendjen tuaj gjatë dy javëve të fundit. Përgjigjet mbeten plotësisht private dhe nuk dërgohen askund.'
+              : 'Klikoni mbi fushën që ju shqetëson më shumë (p.sh. Ankthi, Depresioni, Trauma ose Marrëdhënia në çift) për t’iu përgjigjur 4 pyetjeve të shkurtra dhe për të marrë një vlerësim orientues me rekomandime.'}
           </p>
         </div>
 
@@ -228,7 +229,7 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
                         </span>
                       ) : (
                         <span className="text-xs text-inksoft tabular-nums">
-                          3 pyetje · ~1 min
+                          4 pyetje · ~1 min
                         </span>
                       )}
                     </div>
@@ -396,7 +397,7 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
                     className="rounded-2xl border border-ink/10 bg-white/80 p-5"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs text-inksoft">
-                      <span>{activeSummary.info.title}</span>
+                      <span>Gjatë 2 javëve të fundit</span>
                       <span className="tabular-nums">
                         Pyetja {index + 1} / {activeSummary.totalInDomain}
                       </span>
@@ -414,13 +415,22 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => handleAnswer(q.id, opt.value)}
-                            className={`min-h-[44px] rounded-xl border px-3 py-2 text-center text-xs font-medium transition-colors cursor-pointer ${
+                            className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 text-center transition-colors cursor-pointer ${
                               isSelected
                                 ? 'border-sagedeep bg-sagedeep text-canvas'
                                 : 'border-ink/12 bg-canvas/70 text-inksoft hover:bg-white hover:text-ink'
                             }`}
                           >
-                            {opt.label}
+                            <span className="text-xs font-semibold leading-tight">
+                              {opt.label}
+                            </span>
+                            <span
+                              className={`mt-0.5 text-[11px] leading-tight ${
+                                isSelected ? 'text-canvas/80' : 'text-inksoft/80'
+                              }`}
+                            >
+                              {opt.hint}
+                            </span>
                           </button>
                         );
                       })}
@@ -429,7 +439,7 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
                 );
               })}
 
-              {/* Footer Actions under the 3 questions */}
+              {/* Footer Actions under questions */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 {activeSummary.answeredInDomain > 0 ? (
                   <button
@@ -442,7 +452,8 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
                   </button>
                 ) : (
                   <span className="text-xs text-inksoft">
-                    Zgjidhni një përgjigje për secilën prej 3 pyetjeve.
+                    Zgjidhni një përgjigje për secilën prej{' '}
+                    {activeSummary.totalInDomain} pyetjeve.
                   </span>
                 )}
 
@@ -479,13 +490,56 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
                 {activeSummary.complete ? (
                   <div className="mt-3 space-y-4">
                     <div>
-                      <p className="text-sm font-semibold text-sagedeep">
-                        Shkalla orientuese: {activeSummary.evaluation.label}
-                      </p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-inksoft">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="text-sm font-semibold text-sagedeep">
+                          Shkalla orientuese: {activeSummary.evaluation.label}
+                        </p>
+                        <span className="text-xs text-inksoft tabular-nums">
+                          {Math.round(
+                            (activeSummary.score / activeSummary.maxScore) * 100,
+                          )}
+                          %
+                        </span>
+                      </div>
+                      <div
+                        className="mt-2 h-2 w-full overflow-hidden rounded-full bg-ink/10"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            activeSummary.evaluation.level === 'high' ||
+                            activeSummary.evaluation.level === 'moderate'
+                              ? 'bg-clay'
+                              : 'bg-sagedeep'
+                          }`}
+                          style={{
+                            width: `${Math.max(
+                              6,
+                              Math.round(
+                                (activeSummary.score / activeSummary.maxScore) *
+                                  100,
+                              ),
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <p className="mt-2.5 text-sm leading-relaxed text-ink">
                         {activeSummary.evaluation.tone}
                       </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-inksoft">
+                        {activeSummary.evaluation.recommendation}
+                      </p>
                     </div>
+
+                    {activeSummary.evaluation.level === 'high' &&
+                      (activeSummary.info.key === 'depresioni' ||
+                        activeSummary.info.key === 'trauma') && (
+                        <p className="rounded-xl border border-clay/35 bg-blush/35 px-3.5 py-2.5 text-xs leading-relaxed text-ink">
+                          Nëse ndiheni të rënduar ose në krizë emocionale, mos
+                          e kaloni vetëm: kontaktoni menjëherë me Dr. Ermirën,
+                          ose në raste urgjence telefononi <strong>112</strong>.
+                        </p>
+                      )}
 
                     {onSelectBookingTopic && (
                       <button

@@ -12,7 +12,36 @@ export interface ParsedContact {
 }
 
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CLINIC_INFO.email}`;
+const SHIPMYFORM_ENDPOINT = `https://shipmyform.com/to/${CLINIC_INFO.email}`;
+
+async function postEmailPayload(
+  payload: Record<string, string>,
+): Promise<boolean> {
+  try {
+    const res = await fetch(SHIPMYFORM_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      success?: boolean | string;
+    } | null;
+    if (data && typeof data.ok === 'boolean') {
+      return data.ok;
+    }
+    if (data && data.success !== undefined) {
+      return data.success === true || data.success === 'true';
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function normalizeWhatsappDigits(rawPhone: string): string | null {
   const cleaned = rawPhone.replace(/[^\d+]/g, '');
@@ -66,8 +95,6 @@ export async function sendBookingNotificationToClinicEmail(booking: {
 
   const payload: Record<string, string> = {
     _subject: `Kërkesë e re takimi: ${booking.clientName} · ${dateLabel} (${booking.bookingTime})`,
-    _template: 'table',
-    _captcha: 'false',
     Klienti: booking.clientName,
     Telefoni_WhatsApp: phone ?? 'Nuk u vendos',
     Email_Klienti: email ?? 'Nuk u vendos',
@@ -82,23 +109,16 @@ export async function sendBookingNotificationToClinicEmail(booking: {
     Paneli_Admin: 'https://praneteje.pages.dev',
   };
 
-  if (email && EMAIL_REGEX.test(email)) {
-    payload._replyto = email;
+  // Avoid setting Reply-To to the clinic's own email during self-tests
+  if (
+    email &&
+    EMAIL_REGEX.test(email) &&
+    email.toLowerCase() !== CLINIC_INFO.email.toLowerCase()
+  ) {
+    payload.email = email;
   }
 
-  try {
-    const res = await fetch(FORMSUBMIT_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+  return postEmailPayload(payload);
 }
 
 export async function sendNewChatMessageEmailToAdmin(params: {
@@ -108,31 +128,20 @@ export async function sendNewChatMessageEmailToAdmin(params: {
 }): Promise<boolean> {
   const payload: Record<string, string> = {
     _subject: `Mesazh i ri privat nga ${params.clientName} · Pranë Teje`,
-    _template: 'table',
-    _captcha: 'false',
     Klienti: params.clientName,
     Email_Klienti: params.clientEmail,
     Mesazhi: params.body,
     Pergjigjuni_ne: 'https://praneteje.pages.dev',
   };
 
-  if (EMAIL_REGEX.test(params.clientEmail)) {
-    payload._replyto = params.clientEmail;
+  if (
+    EMAIL_REGEX.test(params.clientEmail) &&
+    params.clientEmail.toLowerCase() !== CLINIC_INFO.email.toLowerCase()
+  ) {
+    payload.email = params.clientEmail;
   }
 
-  try {
-    const res = await fetch(FORMSUBMIT_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+  return postEmailPayload(payload);
 }
 
 export function buildClientConfirmationWhatsappHref(booking: {

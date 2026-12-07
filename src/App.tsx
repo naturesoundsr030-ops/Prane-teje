@@ -14,6 +14,7 @@ import {AdminDashboardView} from './components/AdminDashboardView';
 import {BookingSection} from './components/BookingSection';
 import {BreathingExercise} from './components/BreathingExercise';
 import {FAQSection} from './components/FAQSection';
+import {GratitudeJournal} from './components/GratitudeJournal';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PWAInstallButton} from './components/PWAInstallButton';
 import {PrivateMessagesView} from './components/PrivateMessagesView';
@@ -468,7 +469,9 @@ export default function App() {
                 <BreathingExercise />
               </div>
 
-              <div className="lg:col-span-7 space-y-3">
+              <div className="lg:col-span-7 space-y-4">
+                <GratitudeJournal />
+
                 {GROWTH_GUIDES.map((guide) => {
                   const isOpen = openGuideId === guide.id;
                   return (

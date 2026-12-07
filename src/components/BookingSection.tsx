@@ -115,7 +115,9 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
   const [submittedBooking, setSubmittedBooking] =
     useState<FirestoreBooking | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [clinicEmailSent, setClinicEmailSent] = useState(false);
+  const [notifiedVia, setNotifiedVia] = useState<'whatsapp' | 'email' | null>(
+    null,
+  );
 
   const [cloudBookings, setCloudBookings] = useState<FirestoreBooking[]>([]);
   const [localGuestBookings, setLocalGuestBookings] = useState<
@@ -306,16 +308,14 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
       };
       setLocalGuestBookings((prev) => [offlineBooking, ...prev]);
       setSubmittedBooking(offlineBooking);
-      setClinicEmailSent(false);
       setErrorMsg(
-        'Jeni offline — kërkesa u ruajt në pajisje. Dërgojeni në WhatsApp ose email kur të keni lidhje.',
+        'Jeni offline — kërkesa u ruajt përkohësisht. Dërgojeni në WhatsApp ose email kur të keni lidhje.',
       );
       return;
     }
 
     setSubmitting(true);
     setErrorMsg(null);
-    setClinicEmailSent(false);
     try {
       const docRef = await addDoc(collection(db, 'bookings'), {
         clientUid: uid,
@@ -350,13 +350,13 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         setLocalGuestBookings((prev) => [created, ...prev]);
       }
       setSubmittedBooking(created);
+      setNotifiedVia(null);
 
-      const sent = await sendBookingNotificationToClinicEmail({
+      void sendBookingNotificationToClinicEmail({
         ...created,
         wantsBankDetails,
         note: note.trim(),
       });
-      setClinicEmailSent(sent);
       setShowSuccessModal(true);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'bookings');
@@ -379,7 +379,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
   const resetForm = () => {
     setSubmittedBooking(null);
     setShowSuccessModal(false);
-    setClinicEmailSent(false);
+    setNotifiedVia(null);
     setSelectedDate(null);
     setSelectedTime('');
     setNote('');
@@ -591,40 +591,63 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                     className="size-6 shrink-0 text-sage"
                     aria-hidden="true"
                   />
-                  <h3 className="font-display text-2xl font-medium">
-                    Kërkesa për takim u dërgua!
-                  </h3>
+                  <div>
+                    <p className="text-xs font-medium text-sage">
+                      Hapi i fundit · Zgjidhni vetëm njërën mënyrë
+                    </p>
+                    <h3 className="font-display text-2xl font-medium">
+                      Rezervimi u regjistrua — Dërgoni njoftimin!
+                    </h3>
+                  </div>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-canvas/85">
-                  Kam regjistruar kërkesën tuaj për{' '}
+                <p className="mt-3 text-sm leading-relaxed text-canvas/90">
+                  Kërkesa juaj për{' '}
                   <strong>{submittedBooking.serviceType}</strong> (
-                  {submittedBooking.format} · {submittedBooking.priceLek} Lekë)
-                  më{' '}
+                  {submittedBooking.format} ·{' '}
+                  {submittedBooking.priceLek.toLocaleString('sq-AL')} Lekë) më{' '}
                   <strong>
                     {formatAlbanianDate(submittedBooking.bookingDate)}
                   </strong>{' '}
-                  (orari i preferuar:{' '}
-                  <strong>{submittedBooking.bookingTime}</strong>). Orarin e
-                  saktë e konfirmojmë bashkë në WhatsApp ose në{' '}
-                  <strong>{submittedBooking.contact}</strong>.
+                  në orën <strong>{submittedBooking.bookingTime}</strong> është
+                  gati.{' '}
+                  <strong>
+                    Mjafton të zgjidhni njërën nga dy mënyrat (ose WhatsApp, ose
+                    Email)
+                  </strong>{' '}
+                  që njoftimi të shkojë te Dr. Ermira Hoxha:
                 </p>
-                {clinicEmailSent && (
-                  <p className="mt-2 text-xs font-medium text-sage">
-                    Kërkesa u dërgua automatikisht edhe në email-in e Dr. Ermirës.
-                  </p>
-                )}
 
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <a
                     href={buildWhatsappConfirmHref(submittedBooking)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-canvas px-5 py-2.5 text-sm font-semibold text-sagedeep hover:bg-canvas/90 transition-colors"
+                    onClick={() => setNotifiedVia('whatsapp')}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-canvas px-4 py-3 text-sm font-semibold text-sagedeep hover:bg-canvas/90 transition-colors"
                   >
-                    <MessageCircle className="size-4" aria-hidden="true" />
-                    <span>Njofto menjëherë në WhatsApp</span>
+                    <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                    <span>Dërgo në WhatsApp</span>
                   </a>
 
+                  <a
+                    href={buildMailtoHref(submittedBooking)}
+                    onClick={() => setNotifiedVia('email')}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-canvas bg-canvas/15 px-4 py-3 text-sm font-semibold text-canvas hover:bg-canvas/25 transition-colors"
+                  >
+                    <Mail className="size-4 shrink-0" aria-hidden="true" />
+                    <span>Dërgo me Email</span>
+                  </a>
+                </div>
+
+                {notifiedVia && (
+                  <p className="mt-3 rounded-xl border border-sage/40 bg-canvas/10 px-3.5 py-2.5 text-xs font-medium text-canvas">
+                    {notifiedVia === 'whatsapp'
+                      ? 'Dritarja e WhatsApp u hap me të dhënat e gatshme — shtypni "Send / Dërgo" aty që njoftimi të mbërrijë te Dr. Ermira.'
+                      : `Aplikacioni i Email-it u hap drejt ${CLINIC_INFO.email} — shtypni "Send / Dërgo" aty që njoftimi të mbërrijë te Dr. Ermira.`}
+                  </p>
+                )}
+
+                <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-canvas/15 pt-4">
                   <button
                     type="button"
                     onClick={() =>
@@ -638,24 +661,16 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         clientName: submittedBooking.clientName,
                       })
                     }
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-canvas/30 px-4 py-2.5 text-sm font-medium text-canvas hover:bg-canvas/10 transition-colors cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-canvas/30 px-4 py-2 text-xs font-medium text-canvas hover:bg-canvas/10 transition-colors cursor-pointer"
                   >
                     <CalendarPlus className="size-4" aria-hidden="true" />
                     <span>Shto në kalendar (.ics)</span>
                   </button>
 
-                  <a
-                    href={buildMailtoHref(submittedBooking)}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-canvas/30 px-4 py-2.5 text-sm font-medium text-canvas hover:bg-canvas/10 transition-colors"
-                  >
-                    <Mail className="size-4" aria-hidden="true" />
-                    <span>Dërgo me email</span>
-                  </a>
-
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-canvas/20 px-4 py-2.5 text-sm font-medium text-canvas/85 hover:bg-canvas/10 transition-colors cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-canvas/20 px-4 py-2 text-xs font-medium text-canvas/85 hover:bg-canvas/10 transition-colors cursor-pointer"
                   >
                     Rezervim i ri
                   </button>
@@ -1005,24 +1020,25 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
               </span>
               <div>
                 <p className="text-xs font-medium text-sagedeep">
-                  Rezervimi u përpunua
+                  Hapi i fundit · Mjafton një klikim
                 </p>
                 <h3
                   id="booking-success-modal-title"
                   className="mt-0.5 font-display text-2xl font-medium tracking-tight text-ink text-balance"
                 >
-                  Kërkesa u dërgua me sukses!
+                  Rezervimi u regjistrua — Dërgoni njoftimin!
                 </h3>
               </div>
             </div>
 
             <p className="mt-4 text-sm leading-relaxed text-inksoft">
-              Kërkesa juaj u regjistrua dhe{' '}
-              {clinicEmailSent
-                ? 'u dërgua automatikisht në email-in e Dr. Ermira Hoxhës.'
-                : 'u ruajt për shqyrtim nga Dr. Ermira Hoxha.'}{' '}
-              Do të njoftoheni për konfirmimin përfundimtar të orarit brenda 24
-              orëve në{' '}
+              Të dhënat e takimit u ruajtën.{' '}
+              <strong className="font-semibold text-ink">
+                Mjafton të zgjidhni vetëm njërën mënyrë (ose WhatsApp, ose
+                Email)
+              </strong>{' '}
+              që njoftimi të shkojë te Dr. Ermira Hoxha dhe t’ju kthehet
+              përgjigje brenda 24 orëve në{' '}
               <strong className="font-semibold text-ink">
                 {submittedBooking.contact}
               </strong>
@@ -1031,12 +1047,12 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
             {submittedBooking.note.includes('IBAN') && (
               <p className="mt-2.5 text-xs leading-relaxed text-sagedeep font-medium">
-                Kërkesa për numrin e llogarisë bankare (IBAN) u përfshi — do ta
-                merrni në përgjigjen e konfirmimit.
+                Kërkesa për numrin e llogarisë bankare (IBAN) u përfshi në
+                mesazh — do ta merrni në përgjigjen e konfirmimit.
               </p>
             )}
 
-            <div className="mt-5 divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-white/75 px-4 py-2 text-xs">
+            <div className="mt-4 divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-white/75 px-4 py-1.5 text-xs">
               <div className="flex items-center justify-between gap-3 py-2.5">
                 <span className="text-inksoft">Shërbimi</span>
                 <span className="font-semibold text-ink text-right">
@@ -1058,25 +1074,38 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
               </div>
             </div>
 
-            <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowSuccessModal(false)}
-                className="inline-flex flex-1 min-h-[44px] items-center justify-center rounded-xl bg-sagedeep px-4 py-2.5 text-sm font-semibold text-canvas hover:opacity-95 transition-opacity cursor-pointer"
-              >
-                E kuptova, mbyll
-              </button>
-
+            {/* Primary Notification Choice: WhatsApp or Email */}
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
                 href={buildWhatsappConfirmHref(submittedBooking)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-ink/15 bg-white/80 px-4 py-2.5 text-xs font-semibold text-ink hover:bg-white transition-colors whitespace-nowrap"
+                onClick={() => setNotifiedVia('whatsapp')}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-sagedeep px-4 py-2.5 text-sm font-semibold text-canvas hover:opacity-95 transition-opacity"
               >
-                <MessageCircle className="size-4 text-sagedeep" aria-hidden="true" />
-                <span>Dërgo edhe në WhatsApp</span>
+                <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                <span>Dërgo në WhatsApp</span>
               </a>
 
+              <a
+                href={buildMailtoHref(submittedBooking)}
+                onClick={() => setNotifiedVia('email')}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-sagedeep bg-white px-4 py-2.5 text-sm font-semibold text-sagedeep hover:bg-sagedeep/5 transition-colors"
+              >
+                <Mail className="size-4 shrink-0" aria-hidden="true" />
+                <span>Dërgo me Email</span>
+              </a>
+            </div>
+
+            {notifiedVia && (
+              <p className="mt-3 rounded-xl border border-sagedeep/30 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-sagedeep">
+                {notifiedVia === 'whatsapp'
+                  ? 'WhatsApp u hap me mesazhin e gatshëm — shtypni "Send / Dërgo" aty për ta finalizuar.'
+                  : `Email-i u hap drejt ${CLINIC_INFO.email} — shtypni "Send / Dërgo" aty për ta finalizuar.`}
+              </p>
+            )}
+
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-ink/10 pt-4">
               <button
                 type="button"
                 onClick={() =>
@@ -1091,10 +1120,18 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   })
                 }
                 aria-label="Shto në kalendar (.ics)"
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-white/80 px-3.5 py-2.5 text-xs font-medium text-ink hover:bg-white transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-white/80 px-3.5 py-2 text-xs font-medium text-ink hover:bg-white transition-colors cursor-pointer whitespace-nowrap"
               >
                 <CalendarPlus className="size-4 text-sagedeep" aria-hidden="true" />
-                <span>Kalendar</span>
+                <span>Shto në kalendar (.ics)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSuccessModal(false)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-inksoft hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
+              >
+                Mbyll dritaren
               </button>
             </div>
           </div>
