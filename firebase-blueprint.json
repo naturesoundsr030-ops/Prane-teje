@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Booking",
+      "description": "A therapy or psychological assessment booking request.",
+      "type": "object",
+      "properties": {
+        "clientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the client or 'guest' when submitted without login."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Full name of the client."
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Client phone number or email address."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["Seancë terapie", "Vlerësim psikologjik"],
+          "description": "Whether the appointment is a therapy session or psychological assessment."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["Në zyrë", "Online", "Me chat", "Chat i shkurtër (30 min)"],
+          "description": "Selected consultation format."
+        },
+        "priceLek": {
+          "type": "number",
+          "enum": [500, 1000, 2000, 3000],
+          "description": "Session fee in Albanian Lek matching the format."
+        },
+        "bookingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO date string (YYYY-MM-DD)."
+        },
+        "bookingTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Preferred time or time range entered/selected by the client."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000,
+          "description": "Optional client note."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "cancelled"],
+          "description": "Booking status managed by the clinician."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "clientUid",
+        "clientName",
+        "contact",
+        "serviceType",
+        "format",
+        "priceLek",
+        "bookingDate",
+        "bookingTime",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Private 1-on-1 message thread between a client and Dr. Ermira Hoxha.",
+      "type": "object",
+      "properties": {
+        "clientUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "clientEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "unreadForAdmin": {
+          "type": "boolean"
+        },
+        "unreadForClient": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "clientUid",
+        "clientName",
+        "clientEmail",
+        "lastMessagePreview",
+        "unreadForAdmin",
+        "unreadForClient",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a private client conversation.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromAdmin": {
+          "type": "boolean"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["senderUid", "fromAdmin", "body", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Additional clinician/admin UID grant.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/Booking"
+      },
+      "description": "Client therapy and assessment booking requests; readable only by clinician admin or authenticated owner."
+    },
+    "/conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/Conversation"
+      },
+      "description": "Private 1-on-1 client-clinician conversation metadata."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ChatMessage"
+      },
+      "description": "Messages inside a private client-clinician conversation."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin role documents."
+    }
+  }
+}

@@ -1,0 +1,855 @@
+import React, {useEffect, useMemo, useState} from 'react';
+import {
+  addDoc,
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  XCircle,
+} from 'lucide-react';
+import {useAuth} from '../context/AuthContext';
+import {
+  BOOKING_FORMATS,
+  BookingFormat,
+  buildMonthGrid,
+  CLINIC_INFO,
+  downloadBookingIcs,
+  FORMAT_PRICES,
+  formatAlbanianDate,
+  SERVICE_TYPES,
+  ServiceType,
+  TIME_SUGGESTIONS,
+  WEEKDAYS_SQ,
+} from '../data/content';
+import {useOnlineStatus} from '../hooks/useOnlineStatus';
+import {db, handleFirestoreError, OperationType} from '../lib/firebase';
+
+export interface FirestoreBooking {
+  id: string;
+  clientUid: string;
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+  note: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
+}
+
+interface BookingSectionProps {
+  prefilledNote?: string;
+  prefilledFormat?: BookingFormat;
+  prefilledServiceType?: ServiceType;
+}
+
+const GUEST_BOOKINGS_KEY = 'prane_teje_guest_bookings_v1';
+
+const STATUS_META: Record<
+  FirestoreBooking['status'],
+  {label: string; icon: React.ReactNode}
+> = {
+  pending: {
+    label: 'Në pritje të konfirmimit',
+    icon: <Clock className="size-3.5 text-sage" aria-hidden="true" />,
+  },
+  confirmed: {
+    label: 'E konfirmuar',
+    icon: <CheckCircle2 className="size-3.5 text-sage" aria-hidden="true" />,
+  },
+  cancelled: {
+    label: 'E anuluar',
+    icon: <XCircle className="size-3.5 text-blush" aria-hidden="true" />,
+  },
+};
+
+export const BookingSection: React.FC<BookingSectionProps> = ({
+  prefilledNote = '',
+  prefilledFormat,
+  prefilledServiceType,
+}) => {
+  const {user, authReady} = useAuth();
+  const isOnline = useOnlineStatus();
+
+  const [serviceType, setServiceType] = useState<ServiceType>(
+    prefilledServiceType ?? 'Seancë terapie',
+  );
+  const [format, setFormat] = useState<BookingFormat>(
+    prefilledFormat ?? 'Në zyrë',
+  );
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedTime, setSelectedTime] = useState('');
+  const [clientName, setClientName] = useState('');
+  const [contact, setContact] = useState('');
+  const [note, setNote] = useState(prefilledNote);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submittedBooking, setSubmittedBooking] =
+    useState<FirestoreBooking | null>(null);
+
+  const [cloudBookings, setCloudBookings] = useState<FirestoreBooking[]>([]);
+  const [localGuestBookings, setLocalGuestBookings] = useState<
+    FirestoreBooking[]
+  >(() => {
+    try {
+      const raw = localStorage.getItem(GUEST_BOOKINGS_KEY);
+      return raw ? (JSON.parse(raw) as FirestoreBooking[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    if (prefilledNote) setNote(prefilledNote);
+  }, [prefilledNote]);
+
+  useEffect(() => {
+    if (prefilledFormat) setFormat(prefilledFormat);
+  }, [prefilledFormat]);
+
+  useEffect(() => {
+    if (prefilledServiceType) {
+      setServiceType(prefilledServiceType);
+      if (
+        prefilledServiceType === 'Vlerësim psikologjik' &&
+        (format === 'Me chat' || format === 'Chat i shkurtër (30 min)')
+      ) {
+        setFormat('Online');
+      }
+    }
+  }, [prefilledServiceType, format]);
+
+  useEffect(() => {
+    if (user?.displayName && !clientName) {
+      setClientName(user.displayName);
+    }
+    if (user?.email && !contact) {
+      setContact(user.email);
+    }
+  }, [user, clientName, contact]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        GUEST_BOOKINGS_KEY,
+        JSON.stringify(localGuestBookings.slice(0, 5)),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [localGuestBookings]);
+
+  // Real-time listener only when signed in with verified account
+  useEffect(() => {
+    if (!authReady || !user?.uid || !user.emailVerified) {
+      setCloudBookings([]);
+      return;
+    }
+
+    const q = query(
+      collection(db, 'bookings'),
+      where('clientUid', '==', user.uid),
+      orderBy('createdAt', 'desc'),
+      limit(10),
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const items: FirestoreBooking[] = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            clientUid: String(data.clientUid ?? ''),
+            clientName: String(data.clientName ?? ''),
+            contact: String(data.contact ?? ''),
+            serviceType:
+              (data.serviceType as ServiceType) ?? 'Seancë terapie',
+            format: (data.format as BookingFormat) ?? 'Në zyrë',
+            priceLek: Number(data.priceLek ?? 3000),
+            bookingDate: String(data.bookingDate ?? ''),
+            bookingTime: String(data.bookingTime ?? ''),
+            note: String(data.note ?? ''),
+            status:
+              (data.status as FirestoreBooking['status']) ?? 'pending',
+          };
+        });
+        setCloudBookings(items);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'bookings');
+      },
+    );
+
+    return unsub;
+  }, [authReady, user?.uid, user?.emailVerified]);
+
+  const today = useMemo(() => new Date(), []);
+  const monthGrid = useMemo(
+    () => buildMonthGrid(monthOffset, today),
+    [monthOffset, today],
+  );
+
+  const visibleBookings = user?.emailVerified
+    ? cloudBookings
+    : localGuestBookings;
+
+  const priceLek = FORMAT_PRICES[format];
+
+  const canSubmit =
+    Boolean(selectedDate) &&
+    selectedTime.trim().length >= 2 &&
+    clientName.trim().length >= 2 &&
+    contact.trim().length >= 5;
+
+  const handleConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedTime = selectedTime.trim().slice(0, 60);
+    if (!selectedDate || trimmedTime.length < 2) {
+      setErrorMsg(
+        'Ju lutem zgjidhni datën dhe shkruani ose zgjidhni orarin e preferuar.',
+      );
+      return;
+    }
+    if (clientName.trim().length < 2 || contact.trim().length < 5) {
+      setErrorMsg(
+        'Shkruani emrin dhe një numër telefoni ose email të saktë.',
+      );
+      return;
+    }
+
+    const trimmedName = clientName.trim().slice(0, 120);
+    const trimmedContact = contact.trim().slice(0, 160);
+    const trimmedNote = note.trim().slice(0, 1000);
+    const uid =
+      user && user.emailVerified ? user.uid : 'guest';
+
+    if (!isOnline) {
+      const offlineBooking: FirestoreBooking = {
+        id: `local-${Date.now()}`,
+        clientUid: 'guest',
+        clientName: trimmedName,
+        contact: trimmedContact,
+        serviceType,
+        format,
+        priceLek,
+        bookingDate: selectedDate,
+        bookingTime: trimmedTime,
+        note: trimmedNote,
+        status: 'pending',
+      };
+      setLocalGuestBookings((prev) => [offlineBooking, ...prev]);
+      setSubmittedBooking(offlineBooking);
+      setErrorMsg(
+        'Jeni offline — kërkesa u ruajt në pajisje. Dërgojeni në WhatsApp ose email kur të keni lidhje.',
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const docRef = await addDoc(collection(db, 'bookings'), {
+        clientUid: uid,
+        clientName: trimmedName,
+        contact: trimmedContact,
+        serviceType,
+        format,
+        priceLek,
+        bookingDate: selectedDate,
+        bookingTime: trimmedTime,
+        note: trimmedNote,
+        status: 'pending',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      const created: FirestoreBooking = {
+        id: docRef.id,
+        clientUid: uid,
+        clientName: trimmedName,
+        contact: trimmedContact,
+        serviceType,
+        format,
+        priceLek,
+        bookingDate: selectedDate,
+        bookingTime: trimmedTime,
+        note: trimmedNote,
+        status: 'pending',
+      };
+
+      if (uid === 'guest') {
+        setLocalGuestBookings((prev) => [created, ...prev]);
+      }
+      setSubmittedBooking(created);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, 'bookings');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelBooking = async (bookingId: string) => {
+    try {
+      await updateDoc(doc(db, 'bookings', bookingId), {
+        status: 'cancelled',
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `bookings/${bookingId}`);
+    }
+  };
+
+  const resetForm = () => {
+    setSubmittedBooking(null);
+    setSelectedDate(null);
+    setSelectedTime('');
+    setNote('');
+    setErrorMsg(null);
+  };
+
+  const buildWhatsappConfirmHref = (b: FirestoreBooking) => {
+    const text = encodeURIComponent(
+      `Përshëndetje Dr. Ermira, sapo dërgova një kërkesë takimi:\n• Emri: ${b.clientName}\n• Kontakti: ${b.contact}\n• Lloji: ${b.serviceType}\n• Formati: ${b.format} (${b.priceLek} Lekë)\n• Data: ${formatAlbanianDate(
+        b.bookingDate,
+      )}\n• Orari i preferuar: ${b.bookingTime}${b.note ? `\n• Shënim: ${b.note}` : ''}`,
+    );
+    return `${CLINIC_INFO.whatsappBase}?text=${text}`;
+  };
+
+  const buildMailtoHref = (b: FirestoreBooking) => {
+    const subject = encodeURIComponent(
+      `${b.serviceType} (${b.format}) · ${formatAlbanianDate(
+        b.bookingDate,
+      )} ${b.bookingTime}`,
+    );
+    const body = encodeURIComponent(
+      `Përshëndetje Dr. Ermira Hoxha,\n\nDëshiroj të konfirmoj takimin tim:\n- Emri: ${b.clientName}\n- Kontakti: ${b.contact}\n- Lloji: ${b.serviceType}\n- Formati: ${b.format} (${b.priceLek} Lekë)\n- Data: ${formatAlbanianDate(
+        b.bookingDate,
+      )}\n- Ora: ${b.bookingTime}\n- Shënim: ${b.note || 'Pa shënim shtesë'}\n\nFaleminderit!`,
+    );
+    return `mailto:${CLINIC_INFO.email}?subject=${subject}&body=${body}`;
+  };
+
+  return (
+    <section id="rezervo" className="scroll-mt-24 py-12 sm:py-16">
+      <div className="rounded-3xl bg-sagedeep p-6 sm:p-10 text-canvas">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Column: Clinician, Direct Contact & Recent Bookings */}
+          <div className="lg:col-span-5 space-y-6">
+            <div>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/assets/aistudio/Screenshot_2026_1204_161527_8598400d.jpg"
+                  alt="Dr. Ermira Hoxha"
+                  referrerPolicy="no-referrer"
+                  className="size-12 shrink-0 rounded-full border border-canvas/25 object-cover object-top"
+                />
+                <div>
+                  <p className="text-xs font-medium text-sage">
+                    Rezervo një takim
+                  </p>
+                  <p className="text-xs text-canvas/80">
+                    Dr. Ermira Hoxha · Përgjigje brenda 24 orëve
+                  </p>
+                </div>
+              </div>
+              <h2 className="mt-4 font-display text-3xl font-medium leading-tight tracking-tight text-balance">
+                Gati të fillojmë bisedën?
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-canvas/80">
+                Zgjidhni llojin e takimit, formatin dhe orarin. Nuk kërkohet
+                regjistrim dhe nuk bëhet asnjë pagesë paraprake online.
+              </p>
+            </div>
+
+            {/* Direct Contact Links */}
+            <div className="space-y-2.5 border-t border-canvas/15 pt-5 text-sm">
+              <a
+                href={CLINIC_INFO.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[44px] items-center justify-center gap-2.5 rounded-xl bg-canvas px-4 py-2.5 font-semibold text-sagedeep hover:bg-canvas/90 transition-colors"
+              >
+                <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                <span>Kontakto direkt në WhatsApp</span>
+              </a>
+
+              <div className="pt-2 space-y-1.5 text-xs">
+                <a
+                  href={CLINIC_INFO.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-[36px] items-center gap-2.5 text-canvas/90 hover:text-canvas"
+                >
+                  <MapPin
+                    className="size-4 shrink-0 text-sage"
+                    aria-hidden="true"
+                  />
+                  <span>{CLINIC_INFO.officeCity} · Hap në Google Maps</span>
+                </a>
+                <a
+                  href={`mailto:${CLINIC_INFO.email}`}
+                  className="flex min-h-[36px] items-center gap-2.5 text-canvas/90 hover:text-canvas"
+                >
+                  <Mail
+                    className="size-4 shrink-0 text-sage"
+                    aria-hidden="true"
+                  />
+                  <span>{CLINIC_INFO.email}</span>
+                </a>
+                <a
+                  href={CLINIC_INFO.phoneHref}
+                  className="flex min-h-[36px] items-center gap-2.5 text-canvas/90 hover:text-canvas tabular-nums"
+                >
+                  <Phone
+                    className="size-4 shrink-0 text-sage"
+                    aria-hidden="true"
+                  />
+                  <span>{CLINIC_INFO.phoneDisplay}</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Saved Bookings */}
+            {visibleBookings.length > 0 && (
+              <div className="rounded-2xl border border-canvas/20 bg-canvas/10 p-4">
+                <p className="text-xs font-medium text-sage">
+                  Kërkesat e mia të fundit
+                </p>
+                <div className="mt-3 space-y-2.5">
+                  {visibleBookings.slice(0, 3).map((b) => {
+                    const meta = STATUS_META[b.status];
+                    return (
+                      <div
+                        key={b.id}
+                        className="rounded-xl border border-canvas/15 bg-canvas/5 p-3 text-xs space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-canvas">
+                              {formatAlbanianDate(b.bookingDate)} ·{' '}
+                              {b.bookingTime}
+                            </p>
+                            <p className="mt-0.5 text-canvas/75">
+                              {b.serviceType} · {b.format} ·{' '}
+                              {b.priceLek.toLocaleString('sq-AL')} Lekë
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 font-medium text-canvas/90">
+                            {meta.icon}
+                            <span>{meta.label}</span>
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          {b.status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadBookingIcs({
+                                  id: b.id,
+                                  serviceType: b.serviceType,
+                                  format: b.format,
+                                  priceLek: b.priceLek,
+                                  dateIso: b.bookingDate,
+                                  time: b.bookingTime,
+                                  clientName: b.clientName,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-sage underline underline-offset-4 hover:text-canvas cursor-pointer"
+                            >
+                              <CalendarPlus
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                              <span>Shto në kalendar (.ics)</span>
+                            </button>
+                          )}
+                          {user?.emailVerified && b.status === 'pending' && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelBooking(b.id)}
+                              className="text-xs text-canvas/70 underline underline-offset-4 hover:text-canvas cursor-pointer"
+                            >
+                              Anulo
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Interactive Calendar & Form */}
+          <div className="lg:col-span-7">
+            {submittedBooking ? (
+              <div className="rounded-2xl border border-canvas/25 bg-canvas/10 p-6 sm:p-8 text-canvas">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2
+                    className="size-6 shrink-0 text-sage"
+                    aria-hidden="true"
+                  />
+                  <h3 className="font-display text-2xl font-medium">
+                    Kërkesa për takim u dërgua!
+                  </h3>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-canvas/85">
+                  Kam regjistruar kërkesën tuaj për{' '}
+                  <strong>{submittedBooking.serviceType}</strong> (
+                  {submittedBooking.format} · {submittedBooking.priceLek} Lekë)
+                  më{' '}
+                  <strong>
+                    {formatAlbanianDate(submittedBooking.bookingDate)}
+                  </strong>{' '}
+                  (orari i preferuar:{' '}
+                  <strong>{submittedBooking.bookingTime}</strong>). Orarin e
+                  saktë e konfirmojmë bashkë në WhatsApp ose në{' '}
+                  <strong>{submittedBooking.contact}</strong>.
+                </p>
+
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <a
+                    href={buildWhatsappConfirmHref(submittedBooking)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-canvas px-5 py-2.5 text-sm font-semibold text-sagedeep hover:bg-canvas/90 transition-colors"
+                  >
+                    <MessageCircle className="size-4" aria-hidden="true" />
+                    <span>Njofto menjëherë në WhatsApp</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBookingIcs({
+                        id: submittedBooking.id,
+                        serviceType: submittedBooking.serviceType,
+                        format: submittedBooking.format,
+                        priceLek: submittedBooking.priceLek,
+                        dateIso: submittedBooking.bookingDate,
+                        time: submittedBooking.bookingTime,
+                        clientName: submittedBooking.clientName,
+                      })
+                    }
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-canvas/30 px-4 py-2.5 text-sm font-medium text-canvas hover:bg-canvas/10 transition-colors cursor-pointer"
+                  >
+                    <CalendarPlus className="size-4" aria-hidden="true" />
+                    <span>Shto në kalendar (.ics)</span>
+                  </button>
+
+                  <a
+                    href={buildMailtoHref(submittedBooking)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-canvas/30 px-4 py-2.5 text-sm font-medium text-canvas hover:bg-canvas/10 transition-colors"
+                  >
+                    <Mail className="size-4" aria-hidden="true" />
+                    <span>Dërgo me email</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-canvas/20 px-4 py-2.5 text-sm font-medium text-canvas/85 hover:bg-canvas/10 transition-colors cursor-pointer"
+                  >
+                    Rezervim i ri
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleConfirm} className="space-y-5">
+                {/* Service Purpose */}
+                <div>
+                  <label className="text-xs font-medium text-canvas/75">
+                    Lloji i takimit
+                  </label>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {SERVICE_TYPES.map((st) => {
+                      const active = serviceType === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => {
+                            setServiceType(st);
+                            if (
+                              st === 'Vlerësim psikologjik' &&
+                              (format === 'Me chat' ||
+                                format === 'Chat i shkurtër (30 min)')
+                            ) {
+                              setFormat('Online');
+                            }
+                          }}
+                          className={`min-h-[44px] rounded-xl px-4 py-2 text-left text-sm font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-canvas text-sagedeep'
+                              : 'border border-canvas/30 bg-canvas/10 text-canvas hover:bg-canvas/20'
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Format + Pricing */}
+                <div>
+                  <label className="text-xs font-medium text-canvas/75">
+                    Formati dhe tarifa e seancës
+                  </label>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {BOOKING_FORMATS.map((item) => {
+                      const fee = FORMAT_PRICES[item];
+                      const active = format === item;
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => setFormat(item)}
+                          className={`min-h-[48px] rounded-xl px-4 py-2.5 text-left transition-colors cursor-pointer flex items-center justify-between ${
+                            active
+                              ? 'bg-canvas text-sagedeep'
+                              : 'border border-canvas/30 bg-canvas/10 text-canvas hover:bg-canvas/20'
+                          }`}
+                        >
+                          <span className="text-sm font-semibold">{item}</span>
+                          <span
+                            className={`text-xs font-medium tabular-nums ${
+                              active ? 'text-sagedeep/85' : 'text-canvas/80'
+                            }`}
+                          >
+                            {fee.toLocaleString('sq-AL')} Lekë
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Date Picker */}
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-canvas/75 flex items-center gap-1.5">
+                      <Calendar className="size-3.5" aria-hidden="true" />
+                      <span>Data</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMonthOffset((m) => Math.max(0, m - 1))
+                        }
+                        disabled={monthOffset === 0}
+                        aria-label="Muaji i mëparshëm"
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-canvas/30 text-canvas hover:bg-canvas/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        <ArrowLeft className="size-4" />
+                      </button>
+                      <span className="min-w-[110px] text-center text-xs font-semibold text-canvas">
+                        {monthGrid.label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMonthOffset((m) => Math.min(2, m + 1))
+                        }
+                        disabled={monthOffset === 2}
+                        aria-label="Muaji tjetër"
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-canvas/30 text-canvas hover:bg-canvas/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        <ArrowRight className="size-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 rounded-2xl border border-canvas/20 bg-canvas/5 p-3">
+                    <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-canvas/65">
+                      {WEEKDAYS_SQ.map((wd) => (
+                        <span key={wd} className="py-1">
+                          {wd}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-1 grid grid-cols-7 gap-1">
+                      {monthGrid.cells.map((cell, idx) =>
+                        cell === null ? (
+                          <span key={`empty-${idx}`} />
+                        ) : (
+                          <button
+                            key={cell.iso}
+                            type="button"
+                            disabled={cell.disabled}
+                            onClick={() => setSelectedDate(cell.iso)}
+                            className={`min-h-[40px] rounded-lg text-sm font-medium tabular-nums transition-colors ${
+                              selectedDate === cell.iso
+                                ? 'bg-canvas text-sagedeep font-semibold'
+                                : cell.disabled
+                                  ? 'text-canvas/25 cursor-not-allowed'
+                                  : 'text-canvas hover:bg-canvas/15 cursor-pointer'
+                            }`}
+                          >
+                            {cell.day}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-xs text-canvas/70">
+                    {selectedDate
+                      ? `Data e zgjedhur: ${formatAlbanianDate(selectedDate)}`
+                      : 'Të dielën nuk ka takime. Zgjidhni një datë.'}
+                  </p>
+                </div>
+
+                {/* Open Client-Chosen Time */}
+                <div>
+                  <label
+                    htmlFor="booking-time-text"
+                    className="text-xs font-medium text-canvas/75 flex items-center gap-1.5"
+                  >
+                    <Clock className="size-3.5" aria-hidden="true" />
+                    <span>Ora e preferuar (e lirë — e konfirmojmë në WhatsApp)</span>
+                  </label>
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input
+                      id="booking-time-text"
+                      type="text"
+                      value={selectedTime}
+                      onChange={(e) => setSelectedTime(e.target.value)}
+                      placeholder="Shkruani orën (p.sh. 15:30 ose pas 18:00)"
+                      maxLength={60}
+                      className="sm:col-span-8 min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
+                    />
+                    <input
+                      id="booking-time-picker"
+                      type="time"
+                      aria-label="Zgjidh orën e saktë"
+                      value={/^\d{2}:\d{2}$/.test(selectedTime) ? selectedTime : ''}
+                      onChange={(e) => setSelectedTime(e.target.value)}
+                      style={{colorScheme: 'dark'}}
+                      className="sm:col-span-4 min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3 py-2 text-sm font-medium tabular-nums text-canvas focus:border-canvas focus:outline-none cursor-pointer"
+                    />
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {TIME_SUGGESTIONS.map((suggestion) => {
+                      const active = selectedTime === suggestion;
+                      return (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() => setSelectedTime(suggestion)}
+                          className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-canvas text-sagedeep font-semibold'
+                              : 'border border-canvas/25 bg-canvas/10 text-canvas/85 hover:bg-canvas/20'
+                          }`}
+                        >
+                          {suggestion}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-xs text-canvas/70">
+                    Zgjidhni çfarëdo ore nga orari ose një fashë — orarin përfundimtar e rregullojmë në WhatsApp.
+                  </p>
+                </div>
+
+                {/* Client Details */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="booking-name" className="sr-only">
+                      Emri dhe mbiemri
+                    </label>
+                    <input
+                      id="booking-name"
+                      type="text"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Emri dhe mbiemri"
+                      maxLength={120}
+                      className="w-full min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="booking-contact" className="sr-only">
+                      Telefoni ose email-i
+                    </label>
+                    <input
+                      id="booking-contact"
+                      type="text"
+                      value={contact}
+                      onChange={(e) => setContact(e.target.value)}
+                      placeholder="Telefoni ose email-i"
+                      maxLength={160}
+                      className="w-full min-h-[44px] rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="booking-note" className="sr-only">
+                    Shënim opsional
+                  </label>
+                  <textarea
+                    id="booking-note"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Shënim i shkurtër (opsional)"
+                    rows={2}
+                    maxLength={1000}
+                    className="w-full rounded-xl border border-canvas/30 bg-canvas/10 px-3.5 py-2.5 text-sm text-canvas placeholder:text-canvas/55 focus:border-canvas focus:outline-none"
+                  />
+                </div>
+
+                {errorMsg && (
+                  <p className="text-xs font-medium text-blush" role="alert">
+                    {errorMsg}
+                  </p>
+                )}
+
+                <div className="space-y-2">
+                  <button
+                    type="submit"
+                    disabled={!canSubmit || submitting}
+                    className="inline-flex w-full min-h-[48px] items-center justify-center rounded-2xl bg-canvas px-5 py-3 text-sm font-semibold text-sagedeep transition-colors hover:bg-canvas/90 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                  >
+                    {submitting
+                      ? 'Duke dërguar kërkesën...'
+                      : 'Dërgo kërkesën për takim'}
+                  </button>
+                  <p className="text-center text-xs text-canvas/70">
+                    {serviceType} · {format} (
+                    {priceLek.toLocaleString('sq-AL')} Lekë) · Pagesa bëhet pas
+                    konfirmimit të takimit.
+                  </p>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

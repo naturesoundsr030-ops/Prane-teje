@@ -1,0 +1,6 @@
+{
+  "name": "Pranë Teje · Dr. Ermira Hoxha",
+  "description": "Këshillim psikologjik, vetëvlerësim dhe psikoterapi me Dr. Ermira Hoxha, psikologe klinike e licencuar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
