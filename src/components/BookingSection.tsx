@@ -22,6 +22,7 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  X,
   XCircle,
 } from 'lucide-react';
 import {useAuth} from '../context/AuthContext';
@@ -113,6 +114,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedBooking, setSubmittedBooking] =
     useState<FirestoreBooking | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [clinicEmailSent, setClinicEmailSent] = useState(false);
 
   const [cloudBookings, setCloudBookings] = useState<FirestoreBooking[]>([]);
@@ -169,6 +171,17 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
       // Ignore storage errors
     }
   }, [localGuestBookings]);
+
+  useEffect(() => {
+    if (!showSuccessModal) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowSuccessModal(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showSuccessModal]);
 
   // Real-time listener only when signed in with verified account
   useEffect(() => {
@@ -344,6 +357,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         note: note.trim(),
       });
       setClinicEmailSent(sent);
+      setShowSuccessModal(true);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'bookings');
     } finally {
@@ -364,6 +378,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
   const resetForm = () => {
     setSubmittedBooking(null);
+    setShowSuccessModal(false);
     setClinicEmailSent(false);
     setSelectedDate(null);
     setSelectedTime('');
@@ -960,6 +975,131 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Booking Confirmation Modal */}
+      {showSuccessModal && submittedBooking && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="booking-success-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowSuccessModal(false);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 p-4 backdrop-blur-xs"
+        >
+          <div className="relative w-full max-w-lg rounded-3xl border border-ink/12 bg-canvas p-6 sm:p-8 text-ink shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setShowSuccessModal(false)}
+              aria-label="Mbyll dritaren e konfirmimit"
+              className="absolute right-4 top-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-inksoft hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
+            >
+              <X className="size-5" aria-hidden="true" />
+            </button>
+
+            <div className="flex items-start gap-3.5 pr-10">
+              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sagedeep/12 text-sagedeep">
+                <CheckCircle2 className="size-6" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-xs font-medium text-sagedeep">
+                  Rezervimi u përpunua
+                </p>
+                <h3
+                  id="booking-success-modal-title"
+                  className="mt-0.5 font-display text-2xl font-medium tracking-tight text-ink text-balance"
+                >
+                  Kërkesa u dërgua me sukses!
+                </h3>
+              </div>
+            </div>
+
+            <p className="mt-4 text-sm leading-relaxed text-inksoft">
+              Kërkesa juaj u regjistrua dhe{' '}
+              {clinicEmailSent
+                ? 'u dërgua automatikisht në email-in e Dr. Ermira Hoxhës.'
+                : 'u ruajt për shqyrtim nga Dr. Ermira Hoxha.'}{' '}
+              Do të njoftoheni për konfirmimin përfundimtar të orarit brenda 24
+              orëve në{' '}
+              <strong className="font-semibold text-ink">
+                {submittedBooking.contact}
+              </strong>
+              .
+            </p>
+
+            {submittedBooking.note.includes('IBAN') && (
+              <p className="mt-2.5 text-xs leading-relaxed text-sagedeep font-medium">
+                Kërkesa për numrin e llogarisë bankare (IBAN) u përfshi — do ta
+                merrni në përgjigjen e konfirmimit.
+              </p>
+            )}
+
+            <div className="mt-5 divide-y divide-ink/10 rounded-2xl border border-ink/10 bg-white/75 px-4 py-2 text-xs">
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <span className="text-inksoft">Shërbimi</span>
+                <span className="font-semibold text-ink text-right">
+                  {submittedBooking.serviceType} · {submittedBooking.format}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <span className="text-inksoft">Data dhe orari i preferuar</span>
+                <span className="font-semibold text-ink tabular-nums text-right">
+                  {formatAlbanianDate(submittedBooking.bookingDate)} ·{' '}
+                  {submittedBooking.bookingTime}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <span className="text-inksoft">Tarifa e seancës</span>
+                <span className="font-semibold text-sagedeep tabular-nums">
+                  {submittedBooking.priceLek.toLocaleString('sq-AL')} Lekë
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowSuccessModal(false)}
+                className="inline-flex flex-1 min-h-[44px] items-center justify-center rounded-xl bg-sagedeep px-4 py-2.5 text-sm font-semibold text-canvas hover:opacity-95 transition-opacity cursor-pointer"
+              >
+                E kuptova, mbyll
+              </button>
+
+              <a
+                href={buildWhatsappConfirmHref(submittedBooking)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-ink/15 bg-white/80 px-4 py-2.5 text-xs font-semibold text-ink hover:bg-white transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="size-4 text-sagedeep" aria-hidden="true" />
+                <span>Dërgo edhe në WhatsApp</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() =>
+                  downloadBookingIcs({
+                    id: submittedBooking.id,
+                    serviceType: submittedBooking.serviceType,
+                    format: submittedBooking.format,
+                    priceLek: submittedBooking.priceLek,
+                    dateIso: submittedBooking.bookingDate,
+                    time: submittedBooking.bookingTime,
+                    clientName: submittedBooking.clientName,
+                  })
+                }
+                aria-label="Shto në kalendar (.ics)"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-white/80 px-3.5 py-2.5 text-xs font-medium text-ink hover:bg-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CalendarPlus className="size-4 text-sagedeep" aria-hidden="true" />
+                <span>Kalendar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
