@@ -149,6 +149,35 @@ export async function sendNewChatMessageEmailToAdmin(params: {
   return postEmailPayload(fields);
 }
 
+export async function sendDigitalProductRequestEmail(params: {
+  productTitle: string;
+  clientName: string;
+  contact: string;
+  note?: string;
+}): Promise<boolean> {
+  const {phone, email} = parseContactInfo(params.contact);
+
+  const fields: Record<string, string> = {
+    subject: `Porosi e re libri digjital: ${params.productTitle} · ${params.clientName}`,
+    Produkti_Digjital: params.productTitle,
+    Klienti: params.clientName,
+    Telefoni_WhatsApp: phone ?? 'Nuk u vendos',
+    Email_Klienti: email ?? 'Nuk u vendos',
+    Shenim: params.note?.trim() || 'Pa shënim shtesë',
+    Faqja: 'https://praneteje.pages.dev/#produkte-digjitale',
+  };
+
+  if (
+    email &&
+    EMAIL_REGEX.test(email) &&
+    email.toLowerCase() !== CLINIC_INFO.email.toLowerCase()
+  ) {
+    fields.replyto = email;
+  }
+
+  return postEmailPayload(fields);
+}
+
 export function buildClientConfirmationWhatsappHref(booking: {
   clientName: string;
   contact: string;
@@ -168,7 +197,7 @@ export function buildClientConfirmationWhatsappHref(booking: {
       ? `Përshëndetje ${booking.clientName}, jam Dr. Ermira Hoxha (Pranë Teje). Për takimin e kërkuar më ${dateLabel} (${booking.bookingTime}), duhet ta riorganizojmë në një orar tjetër. Cila orë ju përshtatet?`
       : `Përshëndetje ${booking.clientName}, jam Dr. Ermira Hoxha (Pranë Teje). Konfirmoj takimin tuaj:\n• Shërbimi: ${booking.serviceType}\n• Formati: ${booking.format} (${booking.priceLek.toLocaleString('sq-AL')} Lekë)\n• Data: ${dateLabel}\n• Orari: ${booking.bookingTime}${
           booking.format === 'Në zyrë'
-            ? '\n• Vendndodhja: Tiranë (Qendër) — ju dërgoj adresën e saktë këtu.'
+            ? '\n• Vendndodhja: Tiranë — ju dërgoj adresën e saktë këtu.'
             : '\n• Pagesa: Po ju dërgoj këtu të dhënat e llogarisë bankare për kryerjen e pagesës.'
         }`;
 

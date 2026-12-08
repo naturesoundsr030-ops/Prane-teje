@@ -9,16 +9,20 @@ import {
   MapPin,
   MessageCircle,
   MessageSquareHeart,
+  ShieldCheck,
 } from 'lucide-react';
 import {AdminDashboardView} from './components/AdminDashboardView';
 import {BookingSection} from './components/BookingSection';
 import {BreathingExercise} from './components/BreathingExercise';
+import {DigitalProductsSection} from './components/DigitalProductsSection';
 import {FAQSection} from './components/FAQSection';
 import {GratitudeJournal} from './components/GratitudeJournal';
+import {GroundingExercise} from './components/GroundingExercise';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PWAInstallButton} from './components/PWAInstallButton';
 import {PrivateMessagesView} from './components/PrivateMessagesView';
 import {SelfAssessmentSection} from './components/SelfAssessmentSection';
+import {SelfCareMomentsSection} from './components/SelfCareMomentsSection';
 import {useAuth} from './context/AuthContext';
 import {
   BookingFormat,
@@ -28,6 +32,7 @@ import {
   PSYCHOLOGICAL_ASSESSMENT_SERVICE,
   SERVICES,
   ServiceType,
+  THERAPIST_PROFILE,
 } from './data/content';
 import {usePWAInstall} from './hooks/usePWAInstall';
 import {db} from './lib/firebase';
@@ -123,7 +128,7 @@ export default function App() {
               onClick={() => scrollToSection('sherbime')}
               className="hover:text-ink hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Shërbimet &amp; Tarifat
+              Shërbimet
             </button>
             <button
               type="button"
@@ -134,10 +139,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('faq')}
+              onClick={() => scrollToSection('produkte-digjitale')}
               className="hover:text-ink hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Pyetje
+              Libra PDF
             </button>
             <button
               type="button"
@@ -210,7 +215,7 @@ export default function App() {
                         Dr. Ermira Hoxha
                       </p>
                       <p className="text-xs font-medium text-sagedeep">
-                        Psikologe klinike e licencuar · Urdhri i Psikologut
+                        Psikologe klinike · Mbi 15 vite përvojë · Terapi eklektike &amp; EMDR
                       </p>
                     </div>
                   </div>
@@ -218,9 +223,9 @@ export default function App() {
                     Hap i sigurt drejt vetes.
                   </h1>
                   <p className="mt-4 max-w-xl text-base leading-relaxed text-inksoft">
-                    Vlerësim psikologjik dhe terapi individuale në zyrë në
-                    Tiranë, online me video dhe me chat — në një hapësirë të
-                    qetë, konfidenciale dhe pa gjykime.
+                    Vlerësim psikologjik dhe terapi eklektike e përshtatur
+                    sipas nevojave tuaja — në zyrë në Tiranë, online me video
+                    dhe me chat, përfshirë terapinë EMDR për traumat.
                   </p>
                 </div>
 
@@ -252,7 +257,7 @@ export default function App() {
                       className="inline-flex items-center gap-1 hover:text-ink underline underline-offset-4"
                     >
                       <MapPin className="size-3.5" aria-hidden="true" />
-                      <span>Tiranë · Qendër</span>
+                      <span>Tiranë</span>
                     </a>
                     <span aria-hidden="true">·</span>
                     <button
@@ -261,6 +266,14 @@ export default function App() {
                       className="font-medium text-sagedeep underline underline-offset-4 hover:text-ink cursor-pointer"
                     >
                       Testi i shpejtë
+                    </button>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('ankorimi')}
+                      className="font-medium text-sagedeep underline underline-offset-4 hover:text-ink cursor-pointer"
+                    >
+                      Qetësim 5-4-3-2-1
                     </button>
                     <span aria-hidden="true">·</span>
                     <button
@@ -467,6 +480,8 @@ export default function App() {
                 </div>
 
                 <BreathingExercise />
+
+                <GroundingExercise />
               </div>
 
               <div className="lg:col-span-7 space-y-4">
@@ -526,6 +541,12 @@ export default function App() {
             </div>
           </section>
 
+          {/* Daily Visual Mental Health Self-Care Moments */}
+          <SelfCareMomentsSection onJumpToSection={scrollToSection} />
+
+          {/* Digital Books & Worksheets Library */}
+          <DigitalProductsSection />
+
           {/* For Clients / Trust & Testimonial */}
           <section
             id="per-klientet"
@@ -547,7 +568,10 @@ export default function App() {
                       Dr. Ermira Hoxha
                     </p>
                     <p className="text-xs text-inksoft">
-                      Psikologe klinike · Licencuar nga Urdhri i Psikologut
+                      Psikologe klinike · Urdhri i Psikologut
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-sagedeep">
+                      {THERAPIST_PROFILE.yearsBadge}
                     </p>
                   </div>
                 </div>
@@ -555,14 +579,20 @@ export default function App() {
                 <div className="lg:col-span-8 space-y-6">
                   <div>
                     <p className="text-xs font-medium text-sagedeep">
-                      Etika, besimi dhe siguria
+                      Përvoja klinike, qasja dhe etika
                     </p>
                     <h2 className="mt-1 font-display text-3xl font-medium tracking-tight text-ink">
                       Për klientët
                     </h2>
+                    <p className="mt-3 text-sm sm:text-base leading-relaxed text-inksoft">
+                      {THERAPIST_PROFILE.bio}
+                    </p>
+                    <p className="mt-2.5 text-sm leading-relaxed text-inksoft">
+                      {THERAPIST_PROFILE.emdrDetail}
+                    </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-ink/10 pt-5">
                     {CLIENT_PILLARS.map((pillar) => (
                       <div key={pillar.title} className="space-y-1.5">
                         <h3 className="font-semibold text-sm text-ink">
@@ -573,6 +603,28 @@ export default function App() {
                         </p>
                       </div>
                     ))}
+                  </div>
+
+                  {/* Confidentiality & Professional Secrecy */}
+                  <div className="border-t border-ink/10 pt-5 space-y-3">
+                    <h3 className="font-display text-xl font-medium tracking-tight text-ink flex items-center gap-2">
+                      <ShieldCheck
+                        className="size-5 shrink-0 text-sagedeep"
+                        aria-hidden="true"
+                      />
+                      <span>{THERAPIST_PROFILE.confidentialityTitle}</span>
+                    </h3>
+                    <ul className="space-y-2 text-sm text-inksoft">
+                      {THERAPIST_PROFILE.confidentialityPoints.map((point) => (
+                        <li key={point} className="flex items-start gap-2.5">
+                          <Check
+                            className="mt-0.5 size-4 shrink-0 text-sagedeep"
+                            aria-hidden="true"
+                          />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
                   <figure className="rounded-2xl border border-ink/10 bg-canvas/80 p-6">
@@ -640,6 +692,22 @@ export default function App() {
             >
               Harta (Tiranë)
             </a>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => scrollToSection('produkte-digjitale')}
+              className="hover:text-ink underline underline-offset-4 cursor-pointer"
+            >
+              Libra PDF
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => scrollToSection('faq')}
+              className="hover:text-ink underline underline-offset-4 cursor-pointer"
+            >
+              Pyetje
+            </button>
             <span aria-hidden="true">·</span>
             <button
               type="button"

@@ -70,8 +70,8 @@ export const SERVICE_TYPES: ServiceType[] = [
 
 export const CLINIC_INFO = {
   officeCity: 'Tiranë, Shqipëri',
-  officeArea: 'Qendër · Adresa e saktë dërgohet pas konfirmimit të takimit',
-  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Tirana+Center+Albania',
+  officeArea: 'Tiranë · Adresa e saktë dërgohet pas konfirmimit të takimit',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Tirana+Albania',
   phoneDisplay: '00355 67 22 51 844',
   phoneHref: 'tel:+355672251844',
   whatsappBase: 'https://wa.me/355672251844',
@@ -178,10 +178,16 @@ export const FAQ_ITEMS: FAQItem[] = [
       'Mund ta ndryshoni ose anuloni takimin pa asnjë kosto të paktën 24 orë para orarit të caktuar, në WhatsApp, me email (hoxhaermira@gmail.com) ose me telefon.',
   },
   {
+    id: 'konfidencialiteti',
+    question: 'Si ruhet konfidencialiteti dhe privatësia ime?',
+    answer:
+      'Çdo seancë, vlerësim dhe bisedë private mbetet rreptësisht konfidenciale në përputhje me Kodin Etik të Urdhrit të Psikologut. Asnjë informacion nuk ndahet me të tretë pa pëlqimin tuaj, përveç rasteve të jashtëzakonshme ku ekziston rrezik i menjëhershëm për jetën ose sigurinë.',
+  },
+  {
     id: 'zyra',
     question: 'Ku ndodhet zyra dhe si e gjej vendndodhjen?',
     answer:
-      'Zyra ndodhet në zonën qendrore të Tiranës, lehtësisht e arritshme në këmbë dhe me transport publik. Koordinatat e sakta dërgohen menjëherë pas konfirmimit të takimit për të ruajtur privatësinë e çdo klienti.',
+      'Zyra ndodhet në Tiranë, lehtësisht e arritshme në këmbë dhe me transport publik. Adresa dhe koordinatat e sakta dërgohen menjëherë pas konfirmimit të takimit për të ruajtur privatësinë e çdo klienti.',
   },
 ];
 
@@ -581,7 +587,7 @@ export function downloadBookingIcs(params: {
 
   const location =
     params.format === 'Në zyrë'
-      ? 'Tiranë (Qendër) — Klinika Pranë Teje'
+      ? 'Tiranë — Klinika Pranë Teje'
       : params.format === 'Online'
         ? 'Seancë Video Online — Pranë Teje'
         : 'Seancë me Chat — Pranë Teje';
@@ -618,17 +624,200 @@ export function downloadBookingIcs(params: {
   URL.revokeObjectURL(url);
 }
 
+export const THERAPIST_PROFILE = {
+  yearsBadge: 'Mbi 15 vite përvojë në fushën e psikologjisë',
+  bio: 'Psikologe klinike e licencuar me mbi 15 vite përvojë praktike në mbështetjen e të rriturve dhe çifteve. Puna ime bazohet në terapinë eklektike (integruese), duke i përshtatur metodat terapeutike sipas nevojave, historisë dhe ritmit unik të çdo klienti.',
+  emdrDetail:
+    'E trajnuar në terapinë EMDR (Desensibilizim dhe Ripërpunim përmes Lëvizjeve të Syve) për trajtimin e traumave emocionale, ngjarjeve të rënda të së shkuarës, frikërave dhe stresit post-traumatik.',
+  confidentialityTitle: 'Konfidencialiteti dhe Sekreti Profesional',
+  confidentialityPoints: [
+    'Çdo bisedë në seancë, shënim dhe mesazh privat mbetet rreptësisht konfidencial mes jush dhe psikologes, sipas Kodit Etik të Urdhrit të Psikologut.',
+    'Asnjë e dhënë personale apo detaj klinik nuk ndahet me familjarë, punëdhënës apo palë të treta pa pëlqimin tuaj të qartë.',
+    'Përjashtim bëjnë vetëm situatat e rrezikut të menjëhershëm dhe serioz për jetën ose sigurinë tuaj apo të dikujt tjetër, ku ligji dhe etika profesionale kërkojnë mbrojtjen e jetës.',
+  ],
+};
+
 export const CLIENT_PILLARS = [
   {
-    title: 'Konfidencialitet',
-    detail: 'Çdo bisedë dhe shënim mbetet rreptësisht konfidencial mes nesh.',
+    title: 'Mbi 15 vite përvojë',
+    detail:
+      'Psikologe klinike e licencuar nga Urdhri i Psikologut me praktikë të gjatë klinike dhe vlerësime profesionale.',
   },
   {
-    title: 'E licencuar',
-    detail: 'Psikologe klinike e licencuar nga Urdhri i Psikologut në Shqipëri.',
+    title: 'Terapi eklektike & EMDR',
+    detail:
+      'Qasje e personalizuar sipas nevojave tuaja dhe terapi EMDR e specializuar për përpunimin e traumave.',
   },
   {
-    title: 'Nga kudo',
-    detail: 'Takime në zyrë në Tiranë, me video online ose mbështetje me chat.',
+    title: 'Konfidencialitet i plotë',
+    detail:
+      'Hapësirë e sigurt dhe sekret profesional i garantuar në zyrë, me video online apo me chat.',
   },
 ];
+
+export interface DigitalProduct {
+  id: string;
+  title: string;
+  subtitle: string;
+  ribbon: string;
+  specs: string;
+  priceNote: string;
+  slogan: string;
+  description: string;
+  highlights: string[];
+  parts: Array<{
+    partTitle: string;
+    chapters: string[];
+  }>;
+  worksheetsCount: number;
+}
+
+export const DIGITAL_PRODUCTS: DigitalProduct[] = [
+  {
+    id: 'nuk-po-vdes-kam-thjesht-ankth',
+    title: 'Nuk po vdes, kam thjesht ankth',
+    subtitle: 'Një udhëzues praktik për ankthin dhe ataket e panikut',
+    ribbon: 'ALARMI I RREMË: PSE TRUPI YT GABON DHE SI TA QETËSOSH.',
+    specs:
+      'Libër digjital (PDF) · 18 kapituj · 15 fletë pune të printueshme · Plan 30-ditor',
+    priceNote: 'Çmim simbolik · Dërgohet me email / WhatsApp',
+    slogan: 'Nuk premton mrekulli. Premton mjete.',
+    description:
+      'Një udhëzues i shkruar thjesht dhe pa terma të rëndë për këdo që ka përjetuar zemër që rreh fort, marramendje, frikë në makinë apo dyshime se po i ndodh diçka e rëndë. Çdo teknikë bazohet në psikologjinë klinike (CBT, ACT, DBT dhe vetë-qetësim EMDR) dhe vjen me shembuj të plotësuar nga jeta e përditshme.',
+    highlights: [
+      'Karta e Shpejtë për momentet kur vjen një valë paniku dhe shpjegimi biologjik i “alarmit të rremë”.',
+      'Mjete konkrete: Rregulli “Emërto. Lejo. Vazhdo.”, frymëmarrja 4–6, tokëzimi 5-4-3-2-1, TIPP, përqafimi fluturajë dhe shkallët e ekspozimit.',
+      'Kapituj të dedikuar për ankthin social, zgjimet në orën 3 të natës, ankthin shëndetësor, marrëdhëniet, prindërimin dhe punën.',
+      '15 fletë pune të printueshme me shembuj të plotësuar, fjalorth termash dhe një plan praktik 30-ditor (15–30 min në ditë).',
+    ],
+    parts: [
+      {
+        partTitle: 'Pjesa 1 · Të kuptosh çfarë po ndodh',
+        chapters: [
+          '1. Nuk po çmendesh',
+          '2. Alarmi i rremë',
+          '3. Rrethi i frikës',
+        ],
+      },
+      {
+        partTitle: 'Pjesa 2 · Mjetet praktike',
+        chapters: [
+          '4. Ndalo luftën',
+          '5. Frymëmarrja',
+          '6. Kur trupi bërtet (5-4-3-2-1, TIPP, EMDR fluturajë)',
+          '7. Gjyqi i mendimit',
+          '8. Shkallët e guximit',
+        ],
+      },
+      {
+        partTitle: 'Pjesa 3 · Ankthi në jetën e përditshme',
+        chapters: [
+          '9. Drita e projektorit (ankthi social)',
+          '10. Ora tre e natës',
+          '11. Kur trupi bëhet shqetësimi',
+          '12. Ankthi në marrëdhënie',
+          '13. Ankthi dhe prindërimi',
+          '14. Ankthi në punë',
+        ],
+      },
+      {
+        partTitle: 'Pjesa 4 · Ndërtimi i qëndrueshmërisë & Fletët e punës',
+        chapters: [
+          '15. Themelet e trupit',
+          '16. Mjete të buta',
+          '17. Kur të kërkosh ndihmë',
+          '18. Plani 30-ditor + 15 fletë pune të printueshme & Fjalorth termash',
+        ],
+      },
+    ],
+    worksheetsCount: 15,
+  },
+];
+
+export interface SelfCareMoment {
+  id: string;
+  number: string;
+  category: string;
+  duration: string;
+  title: string;
+  imageSrc: string;
+  imageAlt: string;
+  summary: string;
+  microStep: string;
+  targetSectionId?: string;
+  targetLabel?: string;
+}
+
+export const SELF_CARE_MOMENTS: SelfCareMoment[] = [
+  {
+    id: 'joga-meditimi',
+    number: '01',
+    category: 'Trup & Frymëmarrje',
+    duration: '10 min',
+    title: 'Joga dhe meditimi i mëngjesit',
+    imageSrc: '/src/assets/images/selfcare_yoga_meditation_1796728143445.jpg',
+    imageAlt: 'Vajzë duke bërë joga dhe meditim të qetë pranë dritares me dritë natyrore',
+    summary:
+      'Lëvizjet e ngadalta dhe vëmendja te fryma e ulin kortizolin dhe i dërgojnë sinjal sigurie sistemit nervor.',
+    microStep:
+      'Uluni 5 minuta pa telefon, ndjeni kontaktin me dyshemenë dhe nxirrni frymën më ngadalë sesa e merrni.',
+    targetSectionId: 'ankorimi',
+    targetLabel: 'Provo ushtrimin 5-4-3-2-1',
+  },
+  {
+    id: 'vrapim-natyre',
+    number: '02',
+    category: 'Lëvizje në natyrë',
+    duration: '20 min',
+    title: 'Vrapimi ose ecja e shpejtë mes pemëve',
+    imageSrc: '/src/assets/images/selfcare_nature_running_1796728144826.jpg',
+    imageAlt: 'Grua e re duke vrapuar në një shteg parku me gjelbërim dhe diell mëngjesi',
+    summary:
+      'Ritmi i rregullt i hapave në ajër të pastër çliron tensionin e akumuluar fizik dhe qartëson mendimet e përsëritura.',
+    microStep:
+      'Dilni për 15 minuta ecje ose vrap të lehtë pa kufje; kushtojini vëmendje ngjyrave të gjetheve dhe ajrit.',
+  },
+  {
+    id: 'hobi-pikture',
+    number: '03',
+    category: 'Krijimtari',
+    duration: '15–30 min',
+    title: 'Pikturë dhe hobi me duar',
+    imageSrc: '/src/assets/images/selfcare_painting_hobby_1796728144921.jpg',
+    imageAlt: 'Grua duke pikturuar me akuarel në tavolinë druri pranë dritares me një filxhan çaj',
+    summary:
+      'Kur duart krijojnë pa presion rezultati, mendja shkëputet nga shqetësimet e së ardhmes dhe hyn në gjendje qetësie.',
+    microStep:
+      'Mos synoni përsosmëri: merrni lapsa ose akuarel për 15 minuta vetëm për kënaqësinë e ngjyrave.',
+  },
+  {
+    id: 'shkrimi-ditar',
+    number: '04',
+    category: 'Reflektim',
+    duration: '5 min',
+    title: 'Shkrimi i qetë në ditar',
+    imageSrc: '/src/assets/images/selfcare_journaling_diary_1796728145508.jpg',
+    imageAlt: 'Person duke shkruar mendimet në një fletore me stilolaps në dritën e mëngjesit',
+    summary:
+      'Hedhja e mendimeve në letër ul ngarkesën emocionale dhe ju ndihmon të dalloni çfarë ndjeni realisht nga frikërat.',
+    microStep:
+      'Shkruani tre fjali pa filtra se si ndiheni sot dhe një gjë të vogël për të cilën jeni mirënjohës.',
+    targetSectionId: 'rritje',
+    targetLabel: 'Shkruaj te ditari në faqe',
+  },
+  {
+    id: 'koha-familje-miq',
+    number: '05',
+    category: 'Lidhje njerëzore',
+    duration: 'Çdo javë',
+    title: 'E qeshura me familjen dhe miqtë',
+    imageSrc: '/src/assets/images/selfcare_family_friends_1796728146213.jpg',
+    imageAlt: 'Familjarë dhe miq duke biseduar e qeshur natyrshëm rreth një tavoline në kopsht',
+    summary:
+      'Prania e njerëzve ku ndiheni të pranuar pa maska rrit oksitocinën dhe na kujton se nuk jemi vetëm në vështirësi.',
+    microStep:
+      'Ftoni një mik ose familjar për një kafe të qetë këtë javë me telefonat në xhep.',
+  },
+];
+
+
