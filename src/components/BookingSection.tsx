@@ -118,6 +118,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
   const [notifiedVia, setNotifiedVia] = useState<'whatsapp' | 'email' | null>(
     null,
   );
+  const [clinicEmailSent, setClinicEmailSent] = useState(false);
 
   const [cloudBookings, setCloudBookings] = useState<FirestoreBooking[]>([]);
   const [localGuestBookings, setLocalGuestBookings] = useState<
@@ -308,6 +309,8 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
       };
       setLocalGuestBookings((prev) => [offlineBooking, ...prev]);
       setSubmittedBooking(offlineBooking);
+      setClinicEmailSent(false);
+      setNotifiedVia(null);
       setErrorMsg(
         'Jeni offline — kërkesa u ruajt përkohësisht. Dërgojeni në WhatsApp ose email kur të keni lidhje.',
       );
@@ -315,6 +318,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
     }
 
     setSubmitting(true);
+    setClinicEmailSent(false);
     setErrorMsg(null);
     try {
       const docRef = await addDoc(collection(db, 'bookings'), {
@@ -352,11 +356,12 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
       setSubmittedBooking(created);
       setNotifiedVia(null);
 
-      void sendBookingNotificationToClinicEmail({
+      const sent = await sendBookingNotificationToClinicEmail({
         ...created,
         wantsBankDetails,
         note: note.trim(),
       });
+      setClinicEmailSent(sent);
       setShowSuccessModal(true);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'bookings');
@@ -380,6 +385,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
     setSubmittedBooking(null);
     setShowSuccessModal(false);
     setNotifiedVia(null);
+    setClinicEmailSent(false);
     setSelectedDate(null);
     setSelectedTime('');
     setNote('');
@@ -593,56 +599,99 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   />
                   <div>
                     <p className="text-xs font-medium text-sage">
-                      Hapi i fundit · Zgjidhni vetëm njërën mënyrë
+                      {clinicEmailSent
+                        ? 'Njoftimi u dërgua automatikisht'
+                        : 'Hapi i fundit · Zgjidhni vetëm njërën mënyrë'}
                     </p>
                     <h3 className="font-display text-2xl font-medium">
-                      Rezervimi u regjistrua — Dërgoni njoftimin!
+                      {clinicEmailSent
+                        ? 'Kërkesa u dërgua me sukses!'
+                        : 'Rezervimi u regjistrua — Dërgoni njoftimin!'}
                     </h3>
                   </div>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-canvas/90">
-                  Kërkesa juaj për{' '}
-                  <strong>{submittedBooking.serviceType}</strong> (
-                  {submittedBooking.format} ·{' '}
-                  {submittedBooking.priceLek.toLocaleString('sq-AL')} Lekë) më{' '}
-                  <strong>
-                    {formatAlbanianDate(submittedBooking.bookingDate)}
-                  </strong>{' '}
-                  në orën <strong>{submittedBooking.bookingTime}</strong> është
-                  gati.{' '}
-                  <strong>
-                    Mjafton të zgjidhni njërën nga dy mënyrat (ose WhatsApp, ose
-                    Email)
-                  </strong>{' '}
-                  që njoftimi të shkojë te Dr. Ermira Hoxha:
-                </p>
+                {clinicEmailSent ? (
+                  <p className="mt-3 text-sm leading-relaxed text-canvas/90">
+                    Kërkesa juaj për{' '}
+                    <strong>{submittedBooking.serviceType}</strong> (
+                    {submittedBooking.format} ·{' '}
+                    {submittedBooking.priceLek.toLocaleString('sq-AL')} Lekë) më{' '}
+                    <strong>
+                      {formatAlbanianDate(submittedBooking.bookingDate)}
+                    </strong>{' '}
+                    në orën <strong>{submittedBooking.bookingTime}</strong> u
+                    dërgua automatikisht te Dr. Ermira Hoxha (
+                    <strong>{CLINIC_INFO.email}</strong>). Nuk keni nevojë të
+                    hapni email-in tuaj — do të merrni konfirmimin e orarit
+                    brenda 24 orëve në{' '}
+                    <strong>{submittedBooking.contact}</strong>.
+                  </p>
+                ) : (
+                  <p className="mt-3 text-sm leading-relaxed text-canvas/90">
+                    Kërkesa juaj për{' '}
+                    <strong>{submittedBooking.serviceType}</strong> (
+                    {submittedBooking.format} ·{' '}
+                    {submittedBooking.priceLek.toLocaleString('sq-AL')} Lekë) më{' '}
+                    <strong>
+                      {formatAlbanianDate(submittedBooking.bookingDate)}
+                    </strong>{' '}
+                    në orën <strong>{submittedBooking.bookingTime}</strong> është
+                    gati.{' '}
+                    <strong>
+                      Mjafton të zgjidhni njërën nga dy mënyrat (ose WhatsApp,
+                      ose Email)
+                    </strong>{' '}
+                    që njoftimi të shkojë te Dr. Ermira Hoxha:
+                  </p>
+                )}
 
-                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <a
-                    href={buildWhatsappConfirmHref(submittedBooking)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setNotifiedVia('whatsapp')}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-canvas px-4 py-3 text-sm font-semibold text-sagedeep hover:bg-canvas/90 transition-colors"
-                  >
-                    <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-                    <span>Dërgo në WhatsApp</span>
-                  </a>
+                {clinicEmailSent ? (
+                  <div className="mt-5">
+                    <a
+                      href={buildWhatsappConfirmHref(submittedBooking)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setNotifiedVia('whatsapp')}
+                      className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-canvas/40 bg-canvas/15 px-5 py-3 text-sm font-semibold text-canvas hover:bg-canvas/25 transition-colors"
+                    >
+                      <MessageCircle
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>Dërgo edhe në WhatsApp (opsionale)</span>
+                    </a>
+                  </div>
+                ) : (
+                  <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a
+                      href={buildWhatsappConfirmHref(submittedBooking)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setNotifiedVia('whatsapp')}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-canvas px-4 py-3 text-sm font-semibold text-sagedeep hover:bg-canvas/90 transition-colors"
+                    >
+                      <MessageCircle
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>Dërgo në WhatsApp</span>
+                    </a>
 
-                  <a
-                    href={buildMailtoHref(submittedBooking)}
-                    onClick={() => setNotifiedVia('email')}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-canvas bg-canvas/15 px-4 py-3 text-sm font-semibold text-canvas hover:bg-canvas/25 transition-colors"
-                  >
-                    <Mail className="size-4 shrink-0" aria-hidden="true" />
-                    <span>Dërgo me Email</span>
-                  </a>
-                </div>
+                    <a
+                      href={buildMailtoHref(submittedBooking)}
+                      onClick={() => setNotifiedVia('email')}
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-canvas bg-canvas/15 px-4 py-3 text-sm font-semibold text-canvas hover:bg-canvas/25 transition-colors"
+                    >
+                      <Mail className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Dërgo me Email</span>
+                    </a>
+                  </div>
+                )}
 
                 {notifiedVia && (
                   <p className="mt-3 rounded-xl border border-sage/40 bg-canvas/10 px-3.5 py-2.5 text-xs font-medium text-canvas">
                     {notifiedVia === 'whatsapp'
-                      ? 'Dritarja e WhatsApp u hap me të dhënat e gatshme — shtypni "Send / Dërgo" aty që njoftimi të mbërrijë te Dr. Ermira.'
+                      ? 'Dritarja e WhatsApp u hap me të dhënat e gatshme — shtypni "Send / Dërgo" aty nëse dëshironi ta dërgoni edhe në WhatsApp.'
                       : `Aplikacioni i Email-it u hap drejt ${CLINIC_INFO.email} — shtypni "Send / Dërgo" aty që njoftimi të mbërrijë te Dr. Ermira.`}
                   </p>
                 )}
@@ -1020,30 +1069,50 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
               </span>
               <div>
                 <p className="text-xs font-medium text-sagedeep">
-                  Hapi i fundit · Mjafton një klikim
+                  {clinicEmailSent
+                    ? 'Konfirmim automatik'
+                    : 'Hapi i fundit · Mjafton një klikim'}
                 </p>
                 <h3
                   id="booking-success-modal-title"
                   className="mt-0.5 font-display text-2xl font-medium tracking-tight text-ink text-balance"
                 >
-                  Rezervimi u regjistrua — Dërgoni njoftimin!
+                  {clinicEmailSent
+                    ? 'Kërkesa u dërgua me sukses!'
+                    : 'Rezervimi u regjistrua — Dërgoni njoftimin!'}
                 </h3>
               </div>
             </div>
 
-            <p className="mt-4 text-sm leading-relaxed text-inksoft">
-              Të dhënat e takimit u ruajtën.{' '}
-              <strong className="font-semibold text-ink">
-                Mjafton të zgjidhni vetëm njërën mënyrë (ose WhatsApp, ose
-                Email)
-              </strong>{' '}
-              që njoftimi të shkojë te Dr. Ermira Hoxha dhe t’ju kthehet
-              përgjigje brenda 24 orëve në{' '}
-              <strong className="font-semibold text-ink">
-                {submittedBooking.contact}
-              </strong>
-              .
-            </p>
+            {clinicEmailSent ? (
+              <p className="mt-4 text-sm leading-relaxed text-inksoft">
+                Kërkesa juaj me të gjitha të dhënat e takimit u dërgua
+                automatikisht te Dr. Ermira Hoxha (
+                <strong className="font-semibold text-ink">
+                  {CLINIC_INFO.email}
+                </strong>
+                ). Nuk keni nevojë të hapni email-in tuaj — do të merrni
+                konfirmimin e orarit brenda 24 orëve në{' '}
+                <strong className="font-semibold text-ink">
+                  {submittedBooking.contact}
+                </strong>
+                .
+              </p>
+            ) : (
+              <p className="mt-4 text-sm leading-relaxed text-inksoft">
+                Të dhënat e takimit u ruajtën.{' '}
+                <strong className="font-semibold text-ink">
+                  Mjafton të zgjidhni vetëm njërën mënyrë (ose WhatsApp, ose
+                  Email)
+                </strong>{' '}
+                që njoftimi të shkojë te Dr. Ermira Hoxha dhe t’ju kthehet
+                përgjigje brenda 24 orëve në{' '}
+                <strong className="font-semibold text-ink">
+                  {submittedBooking.contact}
+                </strong>
+                .
+              </p>
+            )}
 
             {submittedBooking.note.includes('IBAN') && (
               <p className="mt-2.5 text-xs leading-relaxed text-sagedeep font-medium">
@@ -1074,66 +1143,132 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
               </div>
             </div>
 
-            {/* Primary Notification Choice: WhatsApp or Email */}
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <a
-                href={buildWhatsappConfirmHref(submittedBooking)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setNotifiedVia('whatsapp')}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-sagedeep px-4 py-2.5 text-sm font-semibold text-canvas hover:opacity-95 transition-opacity"
-              >
-                <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
-                <span>Dërgo në WhatsApp</span>
-              </a>
+            {clinicEmailSent ? (
+              <div className="mt-5 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowSuccessModal(false)}
+                  className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-sagedeep px-4 py-2.5 text-sm font-semibold text-canvas hover:opacity-95 transition-opacity cursor-pointer"
+                >
+                  E kuptova, mbyll
+                </button>
 
-              <a
-                href={buildMailtoHref(submittedBooking)}
-                onClick={() => setNotifiedVia('email')}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-sagedeep bg-white px-4 py-2.5 text-sm font-semibold text-sagedeep hover:bg-sagedeep/5 transition-colors"
-              >
-                <Mail className="size-4 shrink-0" aria-hidden="true" />
-                <span>Dërgo me Email</span>
-              </a>
-            </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <a
+                    href={buildWhatsappConfirmHref(submittedBooking)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setNotifiedVia('whatsapp')}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-ink/15 bg-white/80 px-3.5 py-2 text-xs font-medium text-ink hover:bg-white transition-colors"
+                  >
+                    <MessageCircle
+                      className="size-4 text-sagedeep shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Dërgo edhe në WhatsApp (opsionale)</span>
+                  </a>
 
-            {notifiedVia && (
-              <p className="mt-3 rounded-xl border border-sagedeep/30 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-sagedeep">
-                {notifiedVia === 'whatsapp'
-                  ? 'WhatsApp u hap me mesazhin e gatshëm — shtypni "Send / Dërgo" aty për ta finalizuar.'
-                  : `Email-i u hap drejt ${CLINIC_INFO.email} — shtypni "Send / Dërgo" aty për ta finalizuar.`}
-              </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBookingIcs({
+                        id: submittedBooking.id,
+                        serviceType: submittedBooking.serviceType,
+                        format: submittedBooking.format,
+                        priceLek: submittedBooking.priceLek,
+                        dateIso: submittedBooking.bookingDate,
+                        time: submittedBooking.bookingTime,
+                        clientName: submittedBooking.clientName,
+                      })
+                    }
+                    aria-label="Shto në kalendar (.ics)"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-white/80 px-3.5 py-2 text-xs font-medium text-ink hover:bg-white transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <CalendarPlus
+                      className="size-4 text-sagedeep"
+                      aria-hidden="true"
+                    />
+                    <span>Shto në kalendar (.ics)</span>
+                  </button>
+                </div>
+
+                {notifiedVia === 'whatsapp' && (
+                  <p className="rounded-xl border border-sagedeep/30 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-sagedeep">
+                    WhatsApp u hap me mesazhin e gatshëm — shtypni "Send / Dërgo"
+                    aty nëse dëshironi ta dërgoni edhe në WhatsApp.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <>
+                {/* Fallback Notification Choice: WhatsApp or Email */}
+                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <a
+                    href={buildWhatsappConfirmHref(submittedBooking)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setNotifiedVia('whatsapp')}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-sagedeep px-4 py-2.5 text-sm font-semibold text-canvas hover:opacity-95 transition-opacity"
+                  >
+                    <MessageCircle
+                      className="size-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Dërgo në WhatsApp</span>
+                  </a>
+
+                  <a
+                    href={buildMailtoHref(submittedBooking)}
+                    onClick={() => setNotifiedVia('email')}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-sagedeep bg-white px-4 py-2.5 text-sm font-semibold text-sagedeep hover:bg-sagedeep/5 transition-colors"
+                  >
+                    <Mail className="size-4 shrink-0" aria-hidden="true" />
+                    <span>Dërgo me Email</span>
+                  </a>
+                </div>
+
+                {notifiedVia && (
+                  <p className="mt-3 rounded-xl border border-sagedeep/30 bg-white/90 px-3.5 py-2.5 text-xs font-medium text-sagedeep">
+                    {notifiedVia === 'whatsapp'
+                      ? 'WhatsApp u hap me mesazhin e gatshëm — shtypni "Send / Dërgo" aty për ta finalizuar.'
+                      : `Email-i u hap drejt ${CLINIC_INFO.email} — shtypni "Send / Dërgo" aty për ta finalizuar.`}
+                  </p>
+                )}
+
+                <div className="mt-4 flex items-center justify-between gap-3 border-t border-ink/10 pt-4">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadBookingIcs({
+                        id: submittedBooking.id,
+                        serviceType: submittedBooking.serviceType,
+                        format: submittedBooking.format,
+                        priceLek: submittedBooking.priceLek,
+                        dateIso: submittedBooking.bookingDate,
+                        time: submittedBooking.bookingTime,
+                        clientName: submittedBooking.clientName,
+                      })
+                    }
+                    aria-label="Shto në kalendar (.ics)"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-white/80 px-3.5 py-2 text-xs font-medium text-ink hover:bg-white transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <CalendarPlus
+                      className="size-4 text-sagedeep"
+                      aria-hidden="true"
+                    />
+                    <span>Shto në kalendar (.ics)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSuccessModal(false)}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-inksoft hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
+                  >
+                    Mbyll dritaren
+                  </button>
+                </div>
+              </>
             )}
-
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-ink/10 pt-4">
-              <button
-                type="button"
-                onClick={() =>
-                  downloadBookingIcs({
-                    id: submittedBooking.id,
-                    serviceType: submittedBooking.serviceType,
-                    format: submittedBooking.format,
-                    priceLek: submittedBooking.priceLek,
-                    dateIso: submittedBooking.bookingDate,
-                    time: submittedBooking.bookingTime,
-                    clientName: submittedBooking.clientName,
-                  })
-                }
-                aria-label="Shto në kalendar (.ics)"
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-white/80 px-3.5 py-2 text-xs font-medium text-ink hover:bg-white transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <CalendarPlus className="size-4 text-sagedeep" aria-hidden="true" />
-                <span>Shto në kalendar (.ics)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowSuccessModal(false)}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-inksoft hover:bg-ink/5 hover:text-ink transition-colors cursor-pointer"
-              >
-                Mbyll dritaren
-              </button>
-            </div>
           </div>
         </div>
       )}

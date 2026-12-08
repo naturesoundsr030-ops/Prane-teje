@@ -42,10 +42,18 @@ export const AuthProvider: React.FC<{children: React.ReactNode}> = ({
       const result = await signInWithPopup(auth, googleProvider);
       return result.user;
     } catch (err) {
-      const message =
-        err instanceof Error && err.message.includes('popup-closed')
-          ? 'Dritarja e hyrjes u mbyll para se të përfundonte.'
-          : 'Nuk u arrit hyrja me Google. Kontrolloni lidhjen ose lejoni dritaret pop-up.';
+      const msg = err instanceof Error ? err.message : '';
+      let message =
+        'Nuk u arrit hyrja me Google. Kontrolloni lidhjen ose provoni në shfletuesin Chrome/Safari.';
+      if (msg.includes('popup-closed')) {
+        message = 'Dritarja e hyrjes u mbyll para se të përfundonte.';
+      } else if (msg.includes('popup-blocked')) {
+        message =
+          'Shfletuesi bllokoi dritaren e Google. Lejoni pop-up ose hapeni faqen direkt në Chrome/Safari.';
+      } else if (msg.includes('unauthorized-domain')) {
+        message =
+          'Ky domen duhet shtuar te Firebase Authorized Domains që hyrja me Google të funksionojë.';
+      }
       setAuthError(message);
       return null;
     } finally {
