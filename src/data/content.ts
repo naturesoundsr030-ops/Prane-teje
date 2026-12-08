@@ -657,6 +657,9 @@ export const CLIENT_PILLARS = [
 
 export interface DigitalProduct {
   id: string;
+  coverTheme?: 'cream' | 'slate' | 'sage';
+  coverFooterLabel?: string;
+  tocButtonLabel?: string;
   title: string;
   subtitle: string;
   ribbon: string;
@@ -675,12 +678,15 @@ export interface DigitalProduct {
 export const DIGITAL_PRODUCTS: DigitalProduct[] = [
   {
     id: 'nuk-po-vdes-kam-thjesht-ankth',
+    coverTheme: 'cream',
+    coverFooterLabel: 'PDF · 15 fletë pune',
+    tocButtonLabel: 'Shiko përmbajtjen e plotë (18 kapitujt & 15 fletët e punës)',
     title: 'Nuk po vdes, kam thjesht ankth',
     subtitle: 'Një udhëzues praktik për ankthin dhe ataket e panikut',
     ribbon: 'ALARMI I RREMË: PSE TRUPI YT GABON DHE SI TA QETËSOSH.',
     specs:
       'Libër digjital (PDF) · 18 kapituj · 15 fletë pune të printueshme · Plan 30-ditor',
-    priceNote: 'Çmim simbolik · Dërgohet me email / WhatsApp',
+    priceNote: '900 Lekë · Dërgohet me email / WhatsApp',
     slogan: 'Nuk premton mrekulli. Premton mjete.',
     description:
       'Një udhëzues i shkruar thjesht dhe pa terma të rëndë për këdo që ka përjetuar zemër që rreh fort, marramendje, frikë në makinë apo dyshime se po i ndodh diçka e rëndë. Çdo teknikë bazohet në psikologjinë klinike (CBT, ACT, DBT dhe vetë-qetësim EMDR) dhe vjen me shembuj të plotësuar nga jeta e përditshme.',
@@ -732,7 +738,146 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     ],
     worksheetsCount: 15,
   },
+  {
+    id: 'kur-mendja-nuk-te-le-te-qete',
+    coverTheme: 'slate',
+    coverFooterLabel: 'PDF · 20 kapituj · 172 f.',
+    tocButtonLabel: 'Shiko përmbajtjen e plotë (20 kapitujt & burimet)',
+    title: 'Kur mendja nuk të lë të qetë',
+    subtitle:
+      'Një udhëtim përmes ankthit, depresionit dhe rrugëve të rikthimit drejt vetes',
+    ribbon: 'Histori dhe udhërrëfime psikologjike për të kuptuar veten',
+    specs:
+      'Libër digjital (PDF) · 20 kapituj · 172 faqe · Referenca shkencore & plan sigurie',
+    priceNote: '900 Lekë · Dërgohet me email / WhatsApp',
+    slogan: 'Kërkimi i ndihmës është pjesë e kujdesit, jo e kundërta e tij.',
+    description:
+      'Një libër që ndërthur histori njerëzore prekëse me shpjegime psikologjike të qarta e të mbështetura në shkencë, për këdo që përballet me ankthin, lodhjen e padukshme, depresionin, pagjumësinë, fajin dhe zërin e ashpër ndaj vetes. Përmes qasjeve bashkëkohore si CBT, aktivizimi i sjelljes, defuzioni kognitiv (ACT), CBT-I dhe vetë-dhembshuria, lexuesi gjen qetësi, kuptim dhe një rrugë të butë rikthimi drejt vetes.',
+    highlights: [
+      '20 kapituj me histori të besueshme njerëzore që ndihmojnë të kuptoni se nuk jeni vetëm me ankthin, lodhjen apo mendimet e rënda.',
+      'Mjete shkencore për mendimet ndërhyrëse, aktivizimin e sjelljes kur mungon motivimi, pagjumësinë (CBT-I) dhe zbutjen e kritikës së brendshme.',
+      'Kapituj të posaçëm për vendosjen e kufijve dhe fajin kur thua “jo”, perfeksionizmin, ankthin shëndetësor, izolimin dhe ditët me rikthim.',
+      'Përfshin udhërrëfyesin “Plani im për ditët e vështira”, ndarjen e qartë të urgjencave mjekësore (112/127) dhe literaturën akademike (WHO, NICE, APA).',
+    ],
+    parts: [
+      {
+        partTitle: 'Pjesa 1 · Ankthi, siguria dhe mendimet',
+        chapters: [
+          '01. Kur trupi ndez alarmin',
+          '02. Mendja që kërkon siguri',
+          '03. Kur frika të tremb nga vetja',
+          '04. Jeta që zvogëlohet në heshtje',
+          '05. Mendimet nuk janë urdhra',
+        ],
+      },
+      {
+        partTitle: 'Pjesa 2 · Depresioni, e kaluara dhe nata',
+        chapters: [
+          '06. Depresioni dhe lodhja e padukshme',
+          '07. Kur veprimi vjen para motivimit',
+          '08. Zëri i ashpër brenda nesh',
+          '09. E kaluara që nuk pushon së foluri',
+          '10. Kur nata bëhet më e gjatë se dita',
+        ],
+      },
+      {
+        partTitle: 'Pjesa 3 · Trupi, kufijtë dhe gëzimi',
+        chapters: [
+          '11. Kur trupi bëhet burim dyshimi',
+          '12. Marrëdhëniet dhe izolimi emocional',
+          '13. Kur fjala «jo» të mbush me faj',
+          '14. Perfeksionizmi dhe frika nga gabimi',
+          '15. Kur gëzimi nuk troket më',
+        ],
+      },
+      {
+        partTitle: 'Pjesa 4 · Kuptimi, ndihma dhe rikthimi',
+        chapters: [
+          '16. Kur faji kthehet në dënim',
+          '17. Të jetosh sipas asaj që ka rëndësi',
+          '18. Kur një ditë e vështirë nuk e fshin rrugën e bërë',
+          '19. Të kërkosh ndihmë, pa pritur të arrish në fund',
+          '20. Rruga e kthimit drejt vetes + Burime shkencore & Për autoren',
+        ],
+      },
+    ],
+    worksheetsCount: 0,
+  },
+  {
+    id: 'une-rikuperohem',
+    coverTheme: 'sage',
+    coverFooterLabel: 'PDF · 70 teknika · 65 f.',
+    tocButtonLabel:
+      'Shiko përmbajtjen e plotë (10 situatat, 70 teknikat & Karta Master)',
+    title: 'Unë Rikuperohem',
+    subtitle:
+      'Si ta qetësosh ankthin, zemërimin dhe mendjen që s’ndalet — brenda minutave',
+    ribbon: '70 TEKNIKA KLINIKE · HAP PAS HAPI',
+    specs:
+      'Manual praktik digjital (PDF) · 70 teknika klinike · 10 situata · Indeks i shpejtë & Kartë Reference',
+    priceNote: '600 Lekë · Dërgohet me email / WhatsApp',
+    slogan: 'Pa ditar. Pa shkrim të gjatë. Vetëm veprim.',
+    description:
+      'Një manual veprimi i krijuar për momentet kur ju dhemb diçka tani dhe nuk keni fuqi të lexoni teori të gjatë. Me një indeks të shpejtë sipas gjendjes, gjeni menjëherë situatën tuaj (zemërim, ankth, sulm paniku, pagjumësi, lodhje emocionale, konflikt apo vetëkritikë) dhe zbatoni hap pas hapi 70 teknika të rralla nga DBT, terapia somatike, EMDR, ACT dhe neurobiologjia — secila e shpjeguar me “si ta bësh”, “si e di që funksionoi” dhe “pse funksionon”.',
+    highlights: [
+      '70 teknika klinike konkrete të ndara në 10 situata reale — nga shtyrja e murit dhe shkëputja 90-sekondëshe te frenimi vagal dhe rregulla 2-minutëshe.',
+      'Indeksi i Shpejtë në hyrje: “Nëse ndihesh kështu → Bëj këtë teknikë menjëherë”, pa pasur nevojë ta lexoni librin nga fillimi.',
+      'Shpjegim neurobiologjik për çdo ndërhyrje (refleksi i zhytjes, Stanford double inhale, efekti Zeigarnik, aktivizimi sjelljor, CBT-I, protokolli TIPP).',
+      'Rutina ditore e mirëmbajtjes në 4 hapa (mëngjes, mesditë, mbrëmje, natë) plus Karta Master e Referencës gati për t’u printuar ose ruajtur në telefon.',
+    ],
+    parts: [
+      {
+        partTitle: 'Hyrja & Situatat 1–3',
+        chapters: [
+          'Indeksi i Shpejtë — Gjej Situatën Tënde',
+          'Seksioni 1 · Kur Je i Zemëruar (teknikat 1–8)',
+          'Seksioni 2 · Kur Ke Ankth (teknikat 9–16)',
+          'Seksioni 3 · Kur Je i Mërzitur (teknikat 17–23)',
+        ],
+      },
+      {
+        partTitle: 'Situatat 4–6',
+        chapters: [
+          'Seksioni 4 · Kur Je i Lodhur Emocionalisht (teknikat 24–29)',
+          'Seksioni 5 · Kur Mendja Nuk Ndalet Natën (teknikat 30–36)',
+          'Seksioni 6 · Kur Je në Konflikt (teknikat 37–42)',
+        ],
+      },
+      {
+        partTitle: 'Situatat 7–9',
+        chapters: [
+          'Seksioni 7 · Kur Flet Keq me Veten (teknikat 43–48)',
+          'Seksioni 8 · Kur S’ke Fuqi për Asgjë (teknikat 49–54)',
+          'Seksioni 9 · Kur Bota Duket Gri (teknikat 55–62)',
+        ],
+      },
+      {
+        partTitle: 'Emergjenca, Mirëmbajtja & Referenca',
+        chapters: [
+          'Seksioni 10 · Kur Ke Sulm Paniku (teknikat 63–66)',
+          'Rutina e Mirëmbajtjes (teknikat 67–70)',
+          'Karta Master e Referencës (për ta printuar & ruajtur)',
+        ],
+      },
+    ],
+    worksheetsCount: 0,
+  },
 ];
+
+export const DIGITAL_BUNDLE = {
+  id: 'paketa-e-plote-3-libra',
+  title: 'Paketa e plotë · Të 3 librat digjitalë (PDF)',
+  priceLabel: '2,000 Lekë',
+  regularPriceLabel: '2,400 Lekë',
+  savingsLabel: 'Kurseni 400 Lekë',
+  description:
+    'Merrni së bashku të tre librat digjitalë: “Nuk po vdes, kam thjesht ankth” (900 Lekë), “Kur mendja nuk të lë të qetë” (900 Lekë) dhe “Unë Rikuperohem” (600 Lekë) — mbi 400 faqe materiale klinike, 15 fletë pune të printueshme, histori reale dhe 70 teknika të menjëhershme.',
+  includes: [
+    'Nuk po vdes, kam thjesht ankth (PDF · 18 kapituj & 15 fletë pune)',
+    'Kur mendja nuk të lë të qetë (PDF · 20 kapituj & referenca)',
+    'Unë Rikuperohem (PDF · 70 teknika klinike & Karta Master)',
+  ],
+};
 
 export interface SelfCareMoment {
   id: string;

@@ -265,19 +265,109 @@ export const SelfAssessmentSection: React.FC<SelfAssessmentSectionProps> = ({
             zëvendësojnë vlerësimin klinik me psikologun.
           </p>
 
-          {/* Completed Summary Strip (when at least 1 topic is completed) */}
+          {/* Completed Summary & Visual Profile Strip (when at least 1 topic is completed) */}
           {completedDomains.length > 0 && (
-            <div className="mt-8 rounded-3xl border border-ink/10 bg-white/80 p-6">
+            <div className="mt-8 rounded-3xl border border-ink/10 bg-white/80 p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="font-display text-xl font-medium tracking-tight text-ink">
-                  Pasqyra e temave të plotësuara
-                </h3>
-                <span className="text-xs text-inksoft tabular-nums">
+                <div>
+                  <h3 className="font-display text-xl font-medium tracking-tight text-ink">
+                    Pasqyra dhe profili vizual i vetëvlerësimit
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-inksoft">
+                    Pamje krahasuese e fushave të plotësuara për të parë menjëherë
+                    ku keni më shumë ngarkesë emocionale.
+                  </p>
+                </div>
+                <span className="text-xs font-medium text-inksoft tabular-nums">
                   {completedDomains.length} nga {DOMAIN_ORDER.length} fusha
                 </span>
               </div>
 
-              <div className="mt-4 divide-y divide-ink/10">
+              {/* Visual Bar Chart across all 8 domains */}
+              <div className="border-y border-ink/10 py-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs font-semibold text-ink">
+                    Profili vizual sipas fushave
+                  </p>
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-inksoft">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="size-2 rounded-full bg-sagedeep"
+                        aria-hidden="true"
+                      />
+                      <span>E ulët / e lehtë</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="size-2 rounded-full bg-clay"
+                        aria-hidden="true"
+                      />
+                      <span>Mesatare / e lartë (kërkon kujdes)</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3.5">
+                  {domainSummaries.map((item) => {
+                    const percent = item.complete
+                      ? Math.round((item.score / item.maxScore) * 100)
+                      : 0;
+                    const needsCare =
+                      item.complete &&
+                      (item.evaluation.level === 'high' ||
+                        item.evaluation.level === 'moderate');
+
+                    return (
+                      <button
+                        key={item.info.key}
+                        type="button"
+                        onClick={() => handleSelectDomain(item.info.key)}
+                        className="group w-full text-left py-1 cursor-pointer focus:outline-none"
+                      >
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <span className="font-medium text-ink group-hover:text-sagedeep transition-colors truncate">
+                            {item.info.title}
+                          </span>
+                          {item.complete ? (
+                            <span
+                              className={`font-semibold tabular-nums whitespace-nowrap shrink-0 ${
+                                needsCare ? 'text-clay' : 'text-sagedeep'
+                              }`}
+                            >
+                              {item.evaluation.label} · {percent}%
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-inksoft/70 whitespace-nowrap shrink-0">
+                              Ende e paplotësuar
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-ink/10"
+                          aria-hidden="true"
+                        >
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              !item.complete
+                                ? 'bg-transparent'
+                                : needsCare
+                                  ? 'bg-clay'
+                                  : 'bg-sagedeep'
+                            }`}
+                            style={{
+                              width: item.complete
+                                ? `${Math.max(8, percent)}%`
+                                : '0%',
+                            }}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="divide-y divide-ink/10">
                 {completedDomains.map((item) => (
                   <div
                     key={item.info.key}
