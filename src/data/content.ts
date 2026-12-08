@@ -782,11 +782,11 @@ export const SELF_CARE_MOMENTS: SelfCareMoment[] = [
     number: '03',
     category: 'Krijimtari',
     duration: '15–30 min',
-    title: 'Pikturë dhe hobi me duar',
+    title: 'Piktura dhe aktivitetet krijuese',
     imageSrc: '/src/assets/images/selfcare_painting_hobby_1796728144921.jpg',
     imageAlt: 'Grua duke pikturuar me akuarel në tavolinë druri pranë dritares me një filxhan çaj',
     summary:
-      'Kur duart krijojnë pa presion rezultati, mendja shkëputet nga shqetësimet e së ardhmes dhe hyn në gjendje qetësie.',
+      'Kur pikturoni apo merreni me një pasion krijues pa presion rezultati, mendja shkëputet nga shqetësimet dhe gjen qetësi.',
     microStep:
       'Mos synoni përsosmëri: merrni lapsa ose akuarel për 15 minuta vetëm për kënaqësinë e ngjyrave.',
   },
