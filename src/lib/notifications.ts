@@ -204,6 +204,153 @@ export function buildClientConfirmationWhatsappHref(booking: {
   return `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(text)}`;
 }
 
+const EMAILJS_SERVICE_ID =
+  import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_90dr2e6';
+const EMAILJS_TEMPLATE_ID =
+  import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_xkakflo';
+const EMAILJS_PUBLIC_KEY =
+  import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'K8wGZZY5DNOzNO9N6';
+
+export function hasClientAutoEmailConfigured(): boolean {
+  return Boolean(
+    EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY,
+  );
+}
+
+async function postEmailJsTemplate(params: {
+  toEmail: string;
+  toName: string;
+  subject: string;
+  message: string;
+}): Promise<boolean> {
+  if (!EMAIL_REGEX.test(params.toEmail) || !hasClientAutoEmailConfigured()) {
+    return false;
+  }
+
+  try {
+    const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        service_id: EMAILJS_SERVICE_ID,
+        template_id: EMAILJS_TEMPLATE_ID,
+        user_id: EMAILJS_PUBLIC_KEY,
+        template_params: {
+          to_email: params.toEmail,
+          email: params.toEmail,
+          to_name: params.toName,
+          client_email: params.toEmail,
+          client_name: params.toName,
+          reply_to: CLINIC_INFO.email,
+          from_name: 'Dr. Ermira Hoxha · Pranë Teje',
+          subject: params.subject,
+          message: params.message,
+        },
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function buildClientConfirmationMessageParts(booking: {
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
+}): {email: string | null; subject: string; body: string} {
+  const {email} = parseContactInfo(booking.contact);
+  const dateLabel = formatAlbanianDate(booking.bookingDate);
+  const isCancelled = booking.status === 'cancelled';
+
+  const subject = isCancelled
+    ? `Njoftim për takimin (${dateLabel}) · Pranë Teje`
+    : `Konfirmim takimi · ${dateLabel} (${booking.bookingTime}) · Pranë Teje`;
+
+  const body = isCancelled
+    ? `Përshëndetje ${booking.clientName},\n\nPër takimin e kërkuar më ${dateLabel} (${booking.bookingTime}), ju lutem na shkruani për të caktuar një orar të ri.\n\nMe respekt,\nDr. Ermira Hoxha · ${CLINIC_INFO.phoneDisplay}`
+    : `Përshëndetje ${booking.clientName},\n\nJu konfirmoj takimin tuaj te Pranë Teje:\n• Shërbimi: ${booking.serviceType}\n• Formati: ${booking.format} (${booking.priceLek.toLocaleString('sq-AL')} Lekë)\n• Data: ${dateLabel}\n• Orari: ${booking.bookingTime}${
+        booking.format === 'Në zyrë'
+          ? '\n• Vendndodhja: Tiranë (do t’ju dërgojmë adresën e saktë me mesazh).'
+          : '\n• Shënim: Pagesa kryhet pas konfirmimit sipas të dhënave bankare.'
+      }\n\nMe respekt,\nDr. Ermira Hoxha · ${CLINIC_INFO.phoneDisplay}`;
+
+  return {email, subject, body};
+}
+
+export async function sendClientBookingReceiptEmail(booking: {
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+}): Promise<{sent: boolean; email: string | null}> {
+  const {email} = parseContactInfo(booking.contact);
+  if (!email) return {sent: false, email: null};
+
+  const dateLabel = formatAlbanianDate(booking.bookingDate);
+  const subject = `Kërkesa u mor · ${dateLabel} (${booking.bookingTime}) · Pranë Teje`;
+  const message = `Përshëndetje ${booking.clientName},\n\nKërkesa juaj për takim te Pranë Teje u regjistrua me sukses:\n• Shërbimi: ${booking.serviceType}\n• Formati: ${booking.format} (${booking.priceLek.toLocaleString('sq-AL')} Lekë)\n• Data: ${dateLabel}\n• Orari i preferuar: ${booking.bookingTime}\n\nDr. Ermira Hoxha do ta shqyrtojë kërkesën dhe do t’ju dërgojë konfirmimin përfundimtar brenda 24 orëve.\n\nMe respekt,\nDr. Ermira Hoxha · ${CLINIC_INFO.phoneDisplay}`;
+
+  const sent = await postEmailJsTemplate({
+    toEmail: email,
+    toName: booking.clientName,
+    subject,
+    message,
+  });
+  return {sent, email};
+}
+
+export async function sendClientBookingStatusEmail(booking: {
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
+}): Promise<{sent: boolean; email: string | null}> {
+  const {email, subject, body} = buildClientConfirmationMessageParts(booking);
+  if (!email) return {sent: false, email: null};
+
+  const sent = await postEmailJsTemplate({
+    toEmail: email,
+    toName: booking.clientName,
+    subject,
+    message: body,
+  });
+  return {sent, email};
+}
+
+export async function sendClientChatReplyEmail(params: {
+  clientName: string;
+  clientEmail: string;
+  replyPreview?: string;
+}): Promise<boolean> {
+  if (!EMAIL_REGEX.test(params.clientEmail)) return false;
+  const subject = 'Përgjigje e re nga Dr. Ermira Hoxha · Pranë Teje';
+  const message = `Përshëndetje ${params.clientName},\n\nJu kam kthyer një përgjigje në bisedën tuaj private te https://praneteje.pages.dev.${
+    params.replyPreview ? `\n\n"${params.replyPreview}"` : ''
+  }\n\nMe respekt,\nDr. Ermira Hoxha · ${CLINIC_INFO.phoneDisplay}`;
+
+  return postEmailJsTemplate({
+    toEmail: params.clientEmail,
+    toName: params.clientName,
+    subject,
+    message,
+  });
+}
+
 export function buildClientConfirmationMailtoHref(booking: {
   clientName: string;
   contact: string;
@@ -214,24 +361,24 @@ export function buildClientConfirmationMailtoHref(booking: {
   bookingTime: string;
   status: 'pending' | 'confirmed' | 'cancelled';
 }): string | null {
-  const {email} = parseContactInfo(booking.contact);
+  const {email, subject, body} = buildClientConfirmationMessageParts(booking);
   if (!email) return null;
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
-  const dateLabel = formatAlbanianDate(booking.bookingDate);
-  const isCancelled = booking.status === 'cancelled';
-
-  const subject = encodeURIComponent(
-    isCancelled
-      ? `Njoftim për takimin (${dateLabel}) · Pranë Teje`
-      : `Konfirmim takimi · ${dateLabel} (${booking.bookingTime}) · Pranë Teje`,
-  );
-  const body = encodeURIComponent(
-    isCancelled
-      ? `Përshëndetje ${booking.clientName},\n\nPër takimin e kërkuar më ${dateLabel} (${booking.bookingTime}), ju lutem na shkruani për të caktuar një orar të ri.\n\nMe respekt,\nDr. Ermira Hoxha · Pranë Teje`
-      : `Përshëndetje ${booking.clientName},\n\nJu konfirmoj takimin tuaj te Pranë Teje:\n• Shërbimi: ${booking.serviceType}\n• Formati: ${booking.format} (${booking.priceLek.toLocaleString('sq-AL')} Lekë)\n• Data: ${dateLabel}\n• Orari: ${booking.bookingTime}\n\nMe respekt,\nDr. Ermira Hoxha · ${CLINIC_INFO.phoneDisplay}`,
-  );
-
-  return `mailto:${email}?subject=${subject}&body=${body}`;
+export function buildClientConfirmationGmailHref(booking: {
+  clientName: string;
+  contact: string;
+  serviceType: ServiceType;
+  format: BookingFormat;
+  priceLek: number;
+  bookingDate: string;
+  bookingTime: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
+}): string | null {
+  const {email, subject, body} = buildClientConfirmationMessageParts(booking);
+  if (!email) return null;
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export function buildClientReplyMailtoHref(params: {
@@ -249,4 +396,21 @@ export function buildClientReplyMailtoHref(params: {
     }\n\nMe respekt,\nDr. Ermira Hoxha`,
   );
   return `mailto:${params.clientEmail}?subject=${subject}&body=${body}`;
+}
+
+export function buildClientReplyGmailHref(params: {
+  clientName: string;
+  clientEmail: string;
+  replyPreview?: string;
+}): string | null {
+  if (!EMAIL_REGEX.test(params.clientEmail)) return null;
+  const subject = encodeURIComponent(
+    'Përgjigje e re nga Dr. Ermira Hoxha · Pranë Teje',
+  );
+  const body = encodeURIComponent(
+    `Përshëndetje ${params.clientName},\n\nJu kam kthyer një përgjigje në bisedën tuaj private te https://praneteje.pages.dev.${
+      params.replyPreview ? `\n\n"${params.replyPreview}"` : ''
+    }\n\nMe respekt,\nDr. Ermira Hoxha`,
+  );
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(params.clientEmail)}&su=${subject}&body=${body}`;
 }

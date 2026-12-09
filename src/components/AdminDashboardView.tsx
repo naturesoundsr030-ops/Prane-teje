@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   Calendar,
   Check,
+  Copy,
   Mail,
   MessageCircle,
   MessageSquare,
@@ -29,10 +30,16 @@ import {
 } from '../data/content';
 import {db, handleFirestoreError, OperationType} from '../lib/firebase';
 import {
+  buildClientConfirmationGmailHref,
   buildClientConfirmationMailtoHref,
+  buildClientConfirmationMessageParts,
   buildClientConfirmationWhatsappHref,
+  buildClientReplyGmailHref,
   buildClientReplyMailtoHref,
+  hasClientAutoEmailConfigured,
   parseContactInfo,
+  sendClientBookingStatusEmail,
+  sendClientChatReplyEmail,
 } from '../lib/notifications';
 
 interface AdminBooking {
@@ -84,7 +91,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [bookingFeedback, setBookingFeedback] = useState<Record<string, string>>(
     {},
   );
+  const [copiedBookingId, setCopiedBookingId] = useState<string | null>(null);
   const [replyFeedback, setReplyFeedback] = useState<string | null>(null);
+  const clientAutoEmailEnabled = hasClientAutoEmailConfigured();
 
   // Load all bookings for Dr. Ermira
   useEffect(() => {
@@ -252,18 +261,42 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         updatedAt: serverTimestamp(),
       });
 
+      const autoResult = await sendClientBookingStatusEmail({
+        ...booking,
+        status,
+      });
       const {email} = parseContactInfo(booking.contact);
+      const targetEmail = autoResult.email ?? email;
+
       setBookingFeedback((prev) => ({
         ...prev,
         [booking.id]:
           status === 'confirmed'
-            ? email
-              ? 'U konfirmua! Shtypni butonin WhatsApp ose Email më poshtë për t’ia dërguar klientit.'
-              : 'U konfirmua! Shtypni «Dërgo konfirmimin në WhatsApp» më poshtë që klienti të marrë përgjigjen.'
-            : 'U anulua! Njoftoni klientin me butonat më poshtë.',
+            ? autoResult.sent && targetEmail
+              ? `U konfirmua! Email-i i konfirmimit u dërgua automatikisht te klienti (${targetEmail}).`
+              : targetEmail
+                ? `Takimi u konfirmua në sistem! Për t’i dërguar klientit (${targetEmail}) konfirmimin në inbox, klikoni «Dërgo me Gmail» ose «WhatsApp» më poshtë.`
+                : 'Takimi u konfirmua në sistem! Klikoni «Dërgo konfirmimin në WhatsApp» më poshtë që klienti të marrë përgjigjen.'
+            : autoResult.sent && targetEmail
+              ? `U anulua! Njoftimi u dërgua automatikisht te klienti (${targetEmail}).`
+              : 'U anulua në sistem! Njoftoni klientin me butonat «Dërgo me Gmail» ose «WhatsApp» më poshtë.',
       }));
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `bookings/${booking.id}`);
+    }
+  };
+
+  const handleCopyConfirmation = async (booking: AdminBooking) => {
+    const {subject, body} = buildClientConfirmationMessageParts(booking);
+    const fullText = `${subject}\n\n${body}`;
+    try {
+      await navigator.clipboard.writeText(fullText);
+      setCopiedBookingId(booking.id);
+      window.setTimeout(() => {
+        setCopiedBookingId((prev) => (prev === booking.id ? null : prev));
+      }, 2500);
+    } catch {
+      // Ignore clipboard failures
     }
   };
 
@@ -289,8 +322,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setReplyText('');
 
       if (selectedConv) {
+        const autoSent = await sendClientChatReplyEmail({
+          clientName: selectedConv.clientName,
+          clientEmail: selectedConv.clientEmail,
+          replyPreview: clean,
+        });
         setReplyFeedback(
-          'Përgjigjja u ruajt në bisedë. Për ta lajmëruar direkt në inbox, përdorni «Njofto me Email» më poshtë.',
+          autoSent
+            ? `Përgjigjja u ruajt dhe njoftimi me email u dërgua automatikisht te ${selectedConv.clientEmail}.`
+            : 'Përgjigjja u ruajt në bisedë. Për ta lajmëruar direkt në inbox, përdorni «Njofto me Gmail» më poshtë.',
         );
       }
     } catch (err) {
@@ -332,9 +372,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             Menaxhimi i takimeve &amp; mesazheve
           </h1>
           <p className="mt-1 text-xs text-inksoft">
-            Kërkesat e klientëve shfaqen këtu në kohë reale dhe dërgohen edhe te{' '}
-            {user?.email}. Përdorni butonat e konfirmimit në WhatsApp ose Email
-            në çdo kartelë për t’i kthyer përgjigje klientit.
+            Kërkesat e reja vijnë automatikisht këtu dhe te {user?.email}.{' '}
+            {clientAutoEmailEnabled
+              ? 'Kur konfirmoni një takim, klienti njoftohet automatikisht me email (plus butonat e shpejtë WhatsApp/Gmail).'
+              : 'Pasi konfirmoni një takim, përdorni butonin «Dërgo me Gmail» ose «WhatsApp» në kartelë që klienti të marrë konfirmimin në adresën e tij.'}
           </p>
         </div>
 
@@ -400,8 +441,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredBookings.map((b) => {
                 const waClientHref = buildClientConfirmationWhatsappHref(b);
+                const gmailClientHref = buildClientConfirmationGmailHref(b);
                 const mailClientHref = buildClientConfirmationMailtoHref(b);
                 const feedback = bookingFeedback[b.id];
+                const isCopied = copiedBookingId === b.id;
                 return (
                   <div
                     key={b.id}
@@ -472,7 +515,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </div>
                     )}
 
-                    {(waClientHref || mailClientHref) && (
+                    {(waClientHref || gmailClientHref || mailClientHref) && (
                       <div className="flex flex-wrap gap-2 border-t border-ink/10 pt-3">
                         {waClientHref && (
                           <a
@@ -488,7 +531,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             <span>
                               {b.status === 'confirmed'
                                 ? 'Dërgo konfirmimin në WhatsApp'
-                                : 'Shkruaj klientit në WhatsApp'}
+                                : 'Shkruaj në WhatsApp'}
+                            </span>
+                          </a>
+                        )}
+                        {gmailClientHref && (
+                          <a
+                            href={gmailClientHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-sagedeep/25 bg-white px-3 py-1.5 text-xs font-semibold text-sagedeep hover:bg-canvas transition-colors"
+                          >
+                            <Mail className="size-3.5" aria-hidden="true" />
+                            <span>
+                              {b.status === 'confirmed'
+                                ? 'Dërgo konfirmimin me Gmail'
+                                : 'Shkruaj me Gmail'}
                             </span>
                           </a>
                         )}
@@ -498,13 +556,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-inksoft hover:text-ink transition-colors"
                           >
                             <Mail className="size-3.5" aria-hidden="true" />
-                            <span>
-                              {b.status === 'confirmed'
-                                ? 'Dërgo konfirmimin me Email'
-                                : 'Njofto me Email'}
-                            </span>
+                            <span>Aplikacioni Email</span>
                           </a>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => handleCopyConfirmation(b)}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-ink/12 bg-white px-3 py-1.5 text-xs font-medium text-inksoft hover:text-ink transition-colors cursor-pointer"
+                        >
+                          <Copy className="size-3.5" aria-hidden="true" />
+                          <span>{isCopied ? 'U kopjua!' : 'Kopjo tekstin'}</span>
+                        </button>
                       </div>
                     )}
                   </div>
@@ -620,28 +682,46 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </span>
                     )}
                     {selectedConv &&
-                      buildClientReplyMailtoHref({
+                      buildClientReplyGmailHref({
                         clientName: selectedConv.clientName,
                         clientEmail: selectedConv.clientEmail,
                         replyPreview: threadMessages[threadMessages.length - 1]?.fromAdmin
                           ? threadMessages[threadMessages.length - 1]?.body
                           : undefined,
                       }) && (
-                        <a
-                          href={
-                            buildClientReplyMailtoHref({
-                              clientName: selectedConv.clientName,
-                              clientEmail: selectedConv.clientEmail,
-                              replyPreview: threadMessages[threadMessages.length - 1]?.fromAdmin
-                                ? threadMessages[threadMessages.length - 1]?.body
-                                : undefined,
-                            }) ?? '#'
-                          }
-                          className="inline-flex items-center gap-1.5 font-semibold text-sagedeep underline underline-offset-4 hover:text-ink"
-                        >
-                          <Mail className="size-3.5" aria-hidden="true" />
-                          <span>Njofto me Email ({selectedConv.clientEmail})</span>
-                        </a>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <a
+                            href={
+                              buildClientReplyGmailHref({
+                                clientName: selectedConv.clientName,
+                                clientEmail: selectedConv.clientEmail,
+                                replyPreview: threadMessages[threadMessages.length - 1]?.fromAdmin
+                                  ? threadMessages[threadMessages.length - 1]?.body
+                                  : undefined,
+                              }) ?? '#'
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 font-semibold text-sagedeep underline underline-offset-4 hover:text-ink"
+                          >
+                            <Mail className="size-3.5" aria-hidden="true" />
+                            <span>Njofto me Gmail ({selectedConv.clientEmail})</span>
+                          </a>
+                          <a
+                            href={
+                              buildClientReplyMailtoHref({
+                                clientName: selectedConv.clientName,
+                                clientEmail: selectedConv.clientEmail,
+                                replyPreview: threadMessages[threadMessages.length - 1]?.fromAdmin
+                                  ? threadMessages[threadMessages.length - 1]?.body
+                                  : undefined,
+                              }) ?? '#'
+                            }
+                            className="text-xs text-inksoft underline underline-offset-4 hover:text-ink"
+                          >
+                            (ose Aplikacioni Email)
+                          </a>
+                        </div>
                       )}
                   </div>
                 </form>

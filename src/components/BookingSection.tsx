@@ -44,6 +44,7 @@ import {db, handleFirestoreError, OperationType} from '../lib/firebase';
 import {
   normalizeWhatsappDigits,
   sendBookingNotificationToClinicEmail,
+  sendClientBookingReceiptEmail,
 } from '../lib/notifications';
 
 export interface FirestoreBooking {
@@ -356,11 +357,14 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
       setSubmittedBooking(created);
       setNotifiedVia(null);
 
-      const sent = await sendBookingNotificationToClinicEmail({
-        ...created,
-        wantsBankDetails,
-        note: note.trim(),
-      });
+      const [sent] = await Promise.all([
+        sendBookingNotificationToClinicEmail({
+          ...created,
+          wantsBankDetails,
+          note: note.trim(),
+        }),
+        sendClientBookingReceiptEmail(created),
+      ]);
       setClinicEmailSent(sent);
       setShowSuccessModal(true);
     } catch (err) {
@@ -620,10 +624,9 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                       {formatAlbanianDate(submittedBooking.bookingDate)}
                     </strong>{' '}
                     në orën <strong>{submittedBooking.bookingTime}</strong> u
-                    dërgua automatikisht te Dr. Ermira Hoxha (
-                    <strong>{CLINIC_INFO.email}</strong>). Nuk keni nevojë të
-                    hapni email-in tuaj — do të merrni konfirmimin e orarit
-                    brenda 24 orëve në{' '}
+                    dërgua te Dr. Ermira Hoxha (
+                    <strong>{CLINIC_INFO.email}</strong>). Dr. Ermira do t’ju
+                    dërgojë konfirmimin e orarit brenda 24 orëve në{' '}
                     <strong>{submittedBooking.contact}</strong>.
                   </p>
                 ) : (
@@ -969,7 +972,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         htmlFor="booking-email"
                         className="text-xs font-medium text-canvas/75"
                       >
-                        Email-i (për konfirmim automatik)
+                        Email-i (për konfirmimin e orarit)
                       </label>
                       <input
                         id="booking-email"
@@ -1086,13 +1089,13 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
             {clinicEmailSent ? (
               <p className="mt-4 text-sm leading-relaxed text-inksoft">
-                Kërkesa juaj me të gjitha të dhënat e takimit u dërgua
-                automatikisht te Dr. Ermira Hoxha (
+                Kërkesa juaj me të gjitha të dhënat e takimit u dërgua te
+                Dr. Ermira Hoxha (
                 <strong className="font-semibold text-ink">
                   {CLINIC_INFO.email}
                 </strong>
-                ). Nuk keni nevojë të hapni email-in tuaj — do të merrni
-                konfirmimin e orarit brenda 24 orëve në{' '}
+                ). Dr. Ermira do t’ju dërgojë konfirmimin përfundimtar brenda
+                24 orëve në{' '}
                 <strong className="font-semibold text-ink">
                   {submittedBooking.contact}
                 </strong>
